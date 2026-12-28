@@ -23,13 +23,13 @@
   </p>
 
   <p>
-    <a href="#-key-capabilities">Capabilities</a> •
-    <a href="#-visual-walkthrough">Screenshots</a> •
-    <a href="#-validation-architecture">Architecture</a> •
-    <a href="#-cin--llpin-specification">Specification</a> •
-    <a href="#-getting-started">Getting Started</a> •
-    <a href="#-transparency--limitations">Limitations</a> •
-    <a href="#-author">Author</a>
+    <a href="#key-capabilities">Capabilities</a> •
+    <a href="#visual-walkthrough">Screenshots</a> •
+    <a href="#validation-architecture">Architecture</a> •
+    <a href="#cin--llpin-specification">Specification</a> •
+    <a href="#getting-started">Getting Started</a> •
+    <a href="#transparency--limitations">Limitations</a> •
+    <a href="#meet-the-developer">Developer</a>
   </p>
 </div>
 
@@ -323,9 +323,46 @@ filesure-cin-checker/
 
 ---
 
-## Author
+## Meet the Developer
 
-**Pratik S Kanoj**
+FileSure was independently designed and engineered as a practical software engineering project—bringing together deterministic validation logic, strict TypeScript domain architecture, responsive frontend engineering, and evidence-audited technical documentation.
 
-- GitHub: [@PRATIKSK7](https://github.com/PRATIKSK7)
-- LinkedIn: [Pratik S Kanoj](https://www.linkedin.com/in/pratik-s-kanoj-a81432300/)
+<table>
+  <tr>
+    <td width="100%" valign="top">
+      <h3>Pratik S Kanoj</h3>
+      <p>
+        <strong>B.Tech Computer Science Engineering — Artificial Intelligence &amp; Machine Learning</strong><br />
+        <sub>Dayananda Sagar University &nbsp;•&nbsp; Class of 2027</sub>
+      </p>
+      <p>
+        Focused on building practical software products, intelligent systems, and reliable user-facing applications—combining clean system design, strong validation guarantees, and thoughtful product interfaces.
+      </p>
+      <p>
+        <strong>Technical Focus:</strong>
+        &nbsp;<code>Artificial Intelligence &amp; ML</code>
+        &nbsp;<code>Python &amp; Software Development</code>
+        &nbsp;<code>Generative &amp; Agentic AI</code>
+        &nbsp;<code>Full-Stack Development</code>
+        &nbsp;<code>Automation &amp; Intelligent Systems</code>
+      </p>
+      <p>
+        <a href="https://github.com/PRATIKSK7">
+          <img src="https://img.shields.io/badge/GitHub-PRATIKSK7-0B1220?style=for-the-badge&logo=github&logoColor=06B6D4" alt="GitHub — PRATIKSK7" />
+        </a>
+        &nbsp;
+        <a href="https://www.linkedin.com/in/pratik-s-kanoj-a81432300/">
+          <img src="https://img.shields.io/badge/LinkedIn-Pratik_S_Kanoj-0B1220?style=for-the-badge&logo=linkedin&logoColor=38BDF8" alt="LinkedIn — Pratik S Kanoj" />
+        </a>
+      </p>
+    </td>
+  </tr>
+</table>
+
+### Featured Projects
+
+| Project | Overview | Repository |
+| :--- | :--- | :--- |
+| **Falcon AI** | AI assistant and intelligent automation project | [PRATIKSK7/falcon-ai](https://github.com/PRATIKSK7/falcon-ai) |
+| **AI Hematologist** | End-to-end AI hematology analysis system using Computer Vision, Deep Learning, and Generative AI for microscopic blood smear diagnostics | [PRATIKSK7/AI_Hematologist](https://github.com/PRATIKSK7/AI_Hematologist) |
+| **LIVORA AI** | Livability Intelligence &amp; Location Recommendation Platform with 3D Whitefield Digital Twin and Dual-View AR | [PRATIKSK7/LIVORA-AI](https://github.com/PRATIKSK7/LIVORA-AI) |
