@@ -1,1334 +1,1690 @@
 # CIN Checker Project Plan (2)
 
-**Curated conversation record**  
-**Focus:** Validation Specification and Policy Decisions  
-**Source:** User-provided PDF print capture  
+**User:** Anonymous  
+**Created:** 12/28/2026 19:44:59  
+**Updated:** 12/29/2026 19:16:49  
+**Exported:** 12/29/2026 21:23:51  
+**Link:** [https://chatgpt.com/c/6b326ee2-ad08-83ec-8fd7-4a355e969613](https://chatgpt.com/c/6b326ee2-ad08-83ec-8fd7-4a355e969613)  
 
-## You said
+## Response:
+28/12/2026, 19:44:07 · gpt-6
 
-# Validation Specification — Indian CIN & LLPIN Checker
-**Document Status:** Phase 2.1 Audited Specification (Pre-
-Implementation)  
-**Scope:** Browser-local structural parsing and reference-table
-validation for Indian Corporate Identification Numbers (**CIN**)
-and domestic Limited Liability Partnership Identification Numbers
-(**LLPIN**).
----
-## 1. What This Tool Cannot Verify (Compliance & Technical
-Boundaries)
-This application performs **offline format and reference-table
-inspection only**. It **cannot** and **does not** verify any of the
-following:
-1. **Legal Existence or Registration:** A VALID_FORMAT result
-never proves that a company or LLP is registered with the
-Ministry of Corporate Affairs (MCA). Format validity is strictly
-syntactic and reference-table conformance.
-2. **Entity Status:** Cannot determine whether an entity is 
-Active, Strike Off, Under Liquidation, Amalgamated, 
-Dissolved, or Inactive for e-filing.
-3. **No Cryptographic or Mathematical Checksum:** Neither
-Indian CINs nor LLPINs contain a check digit (unlike GSTIN or
-PAN/Aadhaar Verhoeff checksums). A single mistyped digit in the
-registration serial or industry code can still pass as 
-VALID_FORMAT.
-4. **Cross-Entity Consistency:** Cannot verify whether a CIN
-matches a specific company name, registered office address,
-current listing status on NSE/BSE, or current business activity.
-5. **Live MCA Master Data:** Official existence and status
-verification requires querying MCA's Master Data service
-(https://www.mca.gov.in/content/mca/global/en/mca/
-fo-llp-services/findCinFinalSingleCom.html).
-6. **LLPIN Metadata Inference:** An LLPIN is a sequential
-registry identifier and encodes **no** state/ROC jurisdiction,
-incorporation year, listing status, industry code, or company
-classification. All such fields must remain null (— / Not
-applicable) for LLPINs.
+Phase 3.2 looks very promising. The implementation report covers nearly every requirement, and the reported increase to **27 passing tests across 5 files** is encouraging.
 
----
-## 2. Five Final Policy Decisions
-All rules across this specification strictly adhere to the following
-five settled policies:
-1. **Lowercase Input Policy:**
-- Uppercase normalization is permitted during internal
-normalization.
-- rawInput must always be preserved untouched; never
-silently mutate the displayed original identifier.
-- Record a non-fatal informational normalization note
-(LOWERCASE_NORMALIZED).
-- Lowercase input alone **never** downgrades a result to 
-CHECK; an otherwise valid lowercase CIN/LLPIN remains 
-VALID_FORMAT.
-2. **Legacy & Ambiguous State/ROC Codes Policy:**
-- Accept as VALID_FORMAT only current and historical codes
-supported by credible evidence of actual MCA CIN usage,
-attaching an informational note for confirmed historical codes
-(OR, UR, TG, DD, DN).
-- Flag unconfirmed aliases (CG, UK, UA, DH, LH) and any other
-unrecognized 2-letter alphabetic [A-Z]{2} state codes as 
-CHECK (WARNING), not INVALID.
-- Do not claim any state code table is "officially verified"
-without direct official MCA documentation.
-3. **Batch Duplicate Policy:**
-- The **first occurrence** of a normalized identifier retains its
-individual validation status (VALID_FORMAT, CHECK, or 
-INVALID).
-- **Subsequent occurrences** (2nd, 3rd, etc.) are downgraded
-to CHECK with BATCH_DUPLICATE_IDENTIFIER warning,
-**unless already INVALID** (INVALID rows remain INVALID).
-- Duplicate metadata (isDuplicate, duplicateCount, 
-occurrenceIndex) is exposed separately on **all**
-occurrences (including the 1st) to support UI filtering and
-auditing.
-4. **NIC Industry Code Policy:**
-- Embed verified two-digit division-level reference descriptions
-from MoSPI's NIC-2008 publication (nic_2008_17apr09.pdf)
-and documented NIC-2004 historical divisions.
-- Malformed non-numeric industry segments (![0-9]{5}) are 
-INVALID.
-- Numeric 5-digit codes that are 00000 or have an
+(Implementation report: Passed) (Independent source review pending)
 
-unrecognized 2-digit division produce CHECK (WARNING), never 
-INVALID.
-- Acknowledge MoSPI's publication of **NIC-2025** (6-digit
-structure, November 2025), and explicitly **do not assume**
-NIC-2025 is used in 5-digit MCA CIN issuance.
-5. **Synthetic Samples Policy:**
-- Any built-in "Load Sample" preset must contain **synthetic
-structural test patterns only** (e.g., U74900MH2018PTC000001-
-style test patterns), explicitly labeled in the UI as synthetic
-format test cases—never actual or fabricated registered company
-records.
----
-## 3. Source-Evidence Audit Table
-Each rule or claim used by this specification is audited
-individually below. Secondary blogs/compliance portals alone
-never qualify a claim as officially verified.
-**Evidence Classifications:**
-- **Officially Supported:** Directly established by a primary
-Government of India / statutory URL (mca.gov.in, 
-mospi.gov.in, pib.gov.in, indiacode.nic.in, 
-data.gov.in).
-- **Secondary-Source Supported:** Consistently documented
-across CA/CS/legal compliance references and empirical registry
-usage, but lacking a direct official MCA specification PDF/page
-establishing the exact rule.
-- **Unverified:** Lacks reliable primary or consistent secondary
-confirmation of actual MCA CIN/LLPIN issuance.
-- **Engineering Assumption:** Deterministic software design
-boundary or UX tolerance rule (not an official MCA rule).
-- **Out of Scope:** Explicitly excluded from domestic CIN/LLPIN
-format validation.
-| # | Claim Audited | Classification | Official Source URL (If Found)
-| What Official Source Establishes (vs. Gap) |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **21-character CIN structure & 6 positional segments**
-([LU], 5-digit NIC, 2-char State, 4-digit Year, 3-char Class, 6-
-digit ROC serial) | **Officially Supported (Existence & Statutory
-Use)** + **Secondary-Source Supported (Positional Grammar)**
-| 
-https://www.mca.gov.in/content/mca/global/en/mca/
+### My initial review
 
-fo-llp-
-services/findCinFinalSingleCom.html<br>https://www
-.indiacode.nic.in<br>https://www.data.gov.in | MCA
-portal confirms 21-char CIN Master Data lookup; Companies Act
-2013 Sec. 12(3)(c) mandates printing CIN; data.gov.in MCA
-Company Master Data datasets expose live 21-char CINs
-alongside State, Category, Listing, and Date fields. **Gap:** No
-single public MCA PDF documents the exact byte-offset
-grammar. |
-| **2** | **12 Company Classification codes** (PTC, PLC, OPC, 
-NPL, GOI, SGC, FTC, FLC, ULL, ULT, GAP, GAT) | **Secondary-
-Source Supported** *(with statutory entity backing)* | 
-https://www.indiacode.nic.in<br>https://www.data.g
-ov.in | Companies Act 2013 defines underlying legal categories
-(e.g., Sec. 2(62) OPC, Sec. 2(68) Private, Sec. 2(71) Public, Sec.
-2(45) Govt., Sec. 8 Non-Profit, Sec. 2(92) Unlimited); 
-data.gov.in MCA datasets show empirical codes. **Gap:** No
-official MCA public document guarantees these 12 codes are an
-exhaustive closed set—hence unrecognized [A-Z]{3} codes
-must be CHECK, not INVALID. |
-| **3** | **Current & historical State/ROC 2-letter codes** |
-**Secondary-Source Supported** (for standard & documented
-historical codes) / **Unverified** (for CG, UK, UA, DH, LH) | 
-https://www.mca.gov.in<br>https://www.data.gov.in |
-mca.gov.in establishes ROC jurisdictions and data.gov.in
-publishes RoC-wise Master Data. **Gap:** MCA does not publish
-an official canonical 2-letter CIN state-code enum. Unrecognized
-[A-Z]{2} codes must therefore produce CHECK, not INVALID. |
-| **4** | **Telangana (TS/TG), Odisha (OD/OR), Uttarakhand
-(UT/UR), Merged UTs (DD/DN/DH)** | **Secondary-Source
-Supported** (TS, TG, OD, OR, UT, UR, DD, DN) / **Unverified** (DH,
-UK, UA) | https://www.mca.gov.in | MCA administers ROCs
-across reorganized states/UTs. **Gap:** No official MCA circular
-URL was found documenting the exact CIN transition dates or DH
-usage. Historical TG, OR, UR, DD, DN have credible
-secondary/empirical support (VALID_FORMAT + historical note); 
-DH, CG, UK, UA, LH are treated as unverified (CHECK). |
-| **5** | **NIC-2004 & NIC-2008 coexistence in CINs; NIC-2025
-status** | **Officially Supported (NIC Standards)** +
-**Secondary-Source Supported (MCA CIN NIC-2004/2008
-usage)** | 
-https://www.mospi.gov.in/sites/default/files/main
-_menu/national_industrial_classification/nic_2008
-_17apr09.pdf<br>https://nicfinder.mospi.gov.in/<br
->https://microdata.gov.in/<br>https://www.pib.gov.
+These are particularly good decisions\:
 
-in/PressReleasePage.aspx?PRID=2191142 | MoSPI PDF
-establishes NIC-2008's 5-digit hierarchy (2-digit Division to 5-
-digit Sub-class). microdata.gov.in & 
-nicfinder.mospi.gov.in document NIC-2004 & NIC-2008.
-PIB PRID=2191142 establishes MoSPI released 6-digit **NIC-
-2025** in Nov 2025 (UN ISIC Rev. 5). **Gap:** Neither MoSPI nor
-MCA states that 5-digit CINs use NIC-2025; retention of NIC-
-2004 in older CINs is secondary/empirically supported. |
-| **6** | **1857 historical registration & proposed 1850 lower
-bound** | **Secondary-Source Supported** (1857 examples) /
-**Engineering Assumption** (1850 floor) | *None found on
-primary MCA/IndiaCode URLs for CIN year bounds* | Secondary
-corporate registries document 1857-incorporated Indian
-companies on MCA. 1850 as a hard cutoff is an engineering
-assumption—therefore years < 1857 (other than non-numeric)
-should emit CHECK rather than INVALID. |
-| **7** | **Future-year validation rule (year > currentYear)** |
-**Engineering Assumption** (temporal logic) | 
-https://www.mca.gov.in | MCA assigns CINs upon
-incorporation; an incorporation year strictly greater than the
-actual dynamic current calendar year (new 
-Date().getFullYear()) cannot reflect an already-issued
-registration (subject to client clock accuracy). |
-| **8** | **OPC incorporation-year consistency (OPC + year < 
-2014)** | **Officially Supported (Statutory Origin)** +
-**Engineering Assumption / Unverified (Conversion CIN
-behavior)** | https://www.indiacode.nic.in | Companies
-Act, 2013 (Sec. 2(62)) introduced One Person Company
-(implemented 2014). **Gap:** Official MCA behavior on whether
-a pre-2014 private company converting to OPC retains its
-historical incorporation year in its CIN is unverified—hence OPC
-with year < 2014 must emit CHECK, not INVALID. |
-| **9** | **Canonical LLPIN structure (AAA-1234) &
-unhyphenated (AAA1234) variants** | **Officially Supported
-(Existence & Form FiLLiP)** + **Secondary-Source Supported
-(AAA-1234)** + **Engineering Assumption (AAA1234
-normalization)** | 
-https://www.mca.gov.in/content/mca/global/en/mca/
-llp-e-
-filing.html<br>https://www.indiacode.nic.in/handle
-/123456789/2023?view_type=search&col= | LLP Act, 2008
-and MCA LLP e-filing portal establish statutory LLP registration
-via Form FiLLiP and LLPIN issuance. **Gap:** No public MCA
-PDF specifies [A-Z]{3}-[0-9]{4} or unhyphenated input
-tolerance. Unhyphenated AAA1234 normalization to AAA-1234
+- Keeping the domain engine completely untouched.
+- Separating UI components by responsibility.
+- Preserving previous results when the input changes.
+- Using line numbers to expand duplicate rows independently.
+- Keeping LLPIN details separate from CIN metadata.
+- Supporting mobile cards instead of forcing a wide table.
+- Testing the interface with Playwright.
 
-(CHECK) is an engineering assumption. |
-| **10** | **FCRN / FLLPIN identification & out-of-scope
-handling** | **Officially Supported (Existence & Form 27)** +
-**Unverified (Exact Grammar)** + **Out of Scope** | 
-https://www.mca.gov.in/content/mca/global/en/mca/
-llp-e-filing.html | MCA LLP portal confirms Foreign LLP
-filings (Form 27 / FLLPIN). **Gap:** No official MCA regex
-specification exists publicly for all FCRN/FLLPIN formats.
-Handled strictly as **Out of Scope** (INVALID with explanatory
-diagnostic when foreign pattern is detected). |
-| **11** | **All-zero serials (000000 CIN / 0000 LLPIN)** |
-**Engineering Assumption** | *None found on primary MCA
-URLs* | Sequential registry counters typically begin at 1; no
-official MCA document proves 000000 or 0000 cannot appear in
-legacy/test data—hence emitted as CHECK, never INVALID. |
----
-## 4. Three-State Validation Outcome Model & Precedence
-Every non-blank input line resolves to one of three mutually
-exclusive statuses:
-| Status | Internal Enum | Meaning | Diagnostic Composition |
-| :--- | :--- | :--- | :--- |
-| **Valid format** | VALID_FORMAT | Passes structural parsing
-and all confirmed reference/consistency checks. May include
-benign INFO normalization notes (e.g., lowercase uppercased,
-confirmed historical state code). | 0 Errors, 0 Warnings |
-| **Check** | CHECK | Passes structural character-class checks,
-but triggers one or more warnings (unconfirmed reference value,
-missing LLPIN hyphen, internal whitespace stripped,
-historical/cross-field anomaly, or 2nd+ batch duplicate). | 0
-Errors, >= 1 Warnings |
-| **Invalid** | INVALID | Fails mandatory structural length,
-character-class syntax, temporal future-year constraint, or
-matches an out-of-scope foreign identifier pattern. | >= 1 Errors
-|
-**Precedence:** ERROR (INVALID) > WARNING (CHECK) > INFO /
-Clean (VALID_FORMAT).
----
-## 5. Architecture Boundary: Normalization vs. Structural Parsing
+### One thing I want to inspect
 
-vs. Reference Validation
-The engine enforces strict three-stage separation and
-**preserves three distinct representations** on every result
-record:
-- rawInput: Exact untouched line from the user.
-- normalizedInput: Deterministically normalized string used
-for parsing and duplicate matching.
-- parsedSegments: Raw positional tokens extracted by the
-parser (or null if structural slicing is impossible).
-### 5.1 Stage 1 — Input Normalization Rules
-1. Preserve lineNumber (1-indexed) and exact rawInput.
-2. Strip invisible Unicode formatting characters (\uFEFF BOM, 
-\u200B–\u200D zero-width chars, \u00A0 NBSP converted to
-space) and trim() leading/trailing whitespace.
-3. Skip blank lines (normalized.length === 0), incrementing 
-blankLinesSkipped.
-4. Strip internal ASCII spaces **only** (recording 
-INPUT_WHITESPACE_CLEANED → WARNING / CHECK).
-- **Strict Rule:** Never silently strip arbitrary punctuation (., ,,
-/, _, ;, etc.). Leave non-space punctuation intact so malformed
-inputs fail structural validation visibly.
-- **Exception for LLPIN hyphen:** Internal spaces immediately
-around a single hyphen (e.g., AAA - 1234) collapse cleanly
-during space stripping; if the result is AAA-1234 and original had
-internal spaces, INPUT_WHITESPACE_CLEANED (CHECK) is
-recorded.
-5. Uppercase ASCII letters (toUpperCase()). If rawTrimmed 
-!== uppercased, record INFO note LOWERCASE_NORMALIZED
-(does **not** trigger CHECK).
-### 5.2 Stage 2 — Candidate Classification & Structural Parsing
-(Zero Reference-Table Logic)
-- **Foreign Pattern Check (Heuristic Pre-Screen):** Matches 
-^F[0-9]{4,6}$ or ^F-[0-9]{4,6}$ → classify as UNKNOWN
-and emit FOREIGN_ENTITY_OUT_OF_SCOPE (ERROR / INVALID).
-- **LLPIN Parser (src/domain/parsers/llpinParser.ts):**
-- Canonical pattern: ^([A-Z]{3})-([0-9]{4})$ → extracts { 
-prefix, registrationNumber, hadHyphen: true },
-canonical form AAA-1234.
-- Unhyphenated variant: ^([A-Z]{3})([0-9]{4})$ →
-extracts { prefix, registrationNumber, hadHyphen: 
-false }, canonical form AAA-1234.
-- Malformed LLPIN-like candidate (contains hyphen with 6–9
+Before approving Phase 3.2, I want to verify the actual implementation rather than rely only on Antigravity's report.
 
-alphanumeric chars, or 7-char ^[A-Z0-9]{7}$ not matching
-CIN) → fails structural LLPIN parse (LLPIN_INVALID_FORMAT).
-- **CIN Parser (src/domain/parsers/cinParser.ts):**
-- Invoked when candidate is length 21 without hyphens, OR
-length 18–24 alphanumeric without hyphens (or starts with L/U
-followed by digits).
-- If length !== 21 → fails structural length check
-(CIN_INVALID_LENGTH).
-- If length === 21 → slices purely by index without judging
-validity:
-- listingStatus: slice(0, 1)
-- industryCode: slice(1, 6)
-- stateCode: slice(6, 8)
-- incorporationYear: slice(8, 12)
-- companyClassification: slice(12, 15)
-- registrationNumber: slice(15, 21)
-### 5.3 Stage 3 — Reference-Table & Semantic Validation Rules
-Structural syntax (ERROR / INVALID) is strictly separated from
-reference-table lookups (WARNING / CHECK unless invalidity is
-proven):
-#### CIN Rules
-1. **Listing Status ([0]):** Must be 'L' or 'U'. Anything else → 
-ERROR (CIN_INVALID_LISTING_STATUS).
-2. **Industry Code ([1..5]):**
-- Must match ^[0-9]{5}$. Otherwise → ERROR
-(CIN_INVALID_INDUSTRY_FORMAT).
-- If '00000' → WARNING
-(CIN_PLACEHOLDER_INDUSTRY_CODE) → CHECK.
-- Else check 2-digit prefix ([1..2]) against verified MoSPI
-NIC-2008 & documented NIC-2004 2-digit Divisions:
-- Present → attach division label (VALID_FORMAT).
-- Absent → WARNING (CIN_UNRECOGNIZED_NIC_DIVISION)
-→ CHECK.
-3. **State / UT Code ([6..7]):**
-- Must match ^[A-Z]{2}$. Otherwise → ERROR
-(CIN_INVALID_STATE_FORMAT).
-- **Confirmed Current Codes (VALID_FORMAT):** AN, AP, 
-AR, AS, BR, CH, CT, DL, GA, GJ, HP, HR, JH, JK, 
-KA, KL, LA, LD, MH, ML, MN, MP, MZ, NL, OD, PB, 
-PY, RJ, SK, TN, TR, TS, UP, UT, WB.
-- **Confirmed Historical Codes (VALID_FORMAT + INFO
-note):** OR (Odisha legacy; modern OD), UR (Uttarakhand legacy;
-modern UT), TG (Telangana initial; modern TS), DD (Daman &
+Please paste this prompt into Antigravity to create the updated archive.
 
-Diu), DN (Dadra & Nagar Haveli).
-- **Unverified / Ambiguous Aliases (WARNING → CHECK):** CG, 
-UK, UA, DH, LH (CIN_AMBIGUOUS_STATE_CODE).
-- **Any other [A-Z]{2} code (WARNING → CHECK):** 
-CIN_UNRECOGNIZED_STATE_CODE (not INVALID, because MCA
-has no published closed enum).
-4. **Incorporation Year ([8..11]):**
-- Must match ^[0-9]{4}$. Otherwise → ERROR
-(CIN_INVALID_YEAR_FORMAT).
-- Let currentYear = new Date().getFullYear()
-(computed dynamically at evaluation time, never hardcoded).
-- If year > currentYear → ERROR (CIN_FUTURE_YEAR).
-- If year < 1857 → WARNING
-(CIN_PRE_1857_OR_ANOMALOUS_YEAR) → CHECK (engineering
-assumption, not hard INVALID).
-- If year >= 1857 && year <= 1912 → INFO note (pre-
-1913 Companies Act historical registration; remains 
-VALID_FORMAT).
-5. **Company Classification ([12..14]):**
-- Must match ^[A-Z]{3}$. Otherwise → ERROR
-(CIN_INVALID_CLASS_FORMAT).
-- If in documented 12 codes (PTC, PLC, OPC, NPL, GOI, SGC, 
-FTC, FLC, ULL, ULT, GAP, GAT) → attach label (VALID_FORMAT).
-- Any other [A-Z]{3} → WARNING
-(CIN_UNRECOGNIZED_CLASSIFICATION) → CHECK (not 
-INVALID, because the 12-code list is secondary-source
-supported rather than an official closed enum).
-6. **Registration Number ([15..20]):**
-- Must match ^[0-9]{6}$. Otherwise → ERROR
-(CIN_INVALID_REG_NUMBER).
-- If '000000' → WARNING
-(CIN_ZERO_REGISTRATION_NUMBER) → CHECK.
-7. **Cross-Segment Consistency Checks (Always WARNING → 
-CHECK):**
-- companyClassification === 'OPC' && year < 2014
-→ CIN_OPC_PRE_2014.
-- listingStatus === 'L' && ['PTC', 'OPC', 
-'ULT'].includes(companyClassification) → 
-CIN_LISTED_PRIVATE_CLASS (could reflect debt-listed private
-company or typo).
-#### LLPIN Rules
-1. **Format Check:** Must match ^[A-Z]{3}-?[0-9]{4}$ after
-space/invisible cleanup. Otherwise → ERROR
-(LLPIN_INVALID_FORMAT).
+**document: **
 
-2. **Hyphen Normalization:** If hadHyphen === false → 
-WARNING (LLPIN_HYPHEN_NORMALIZED) → CHECK (normalized
-output uses AAA-1234).
-3. **Zero Sequence:** If registrationNumber === '0000'
-→ WARNING (LLPIN_ZERO_SEQUENCE) → CHECK.
-4. **Strict Non-Inference:** listingStatus, stateCode, 
-incorporationYear, companyClassification, and 
-industryCode must all be null.
----
-## 6. Final Consistent Validation Decision Table
-| Rule / Condition | Structural / Semantic Tier | Diagnostic Severity
-| Resulting Row Status |
-| :--- | :--- | :--- | :--- |
-| Foreign FCRN/FLLPIN pattern (F + 4–6 digits) | Out of Scope | 
-ERROR | INVALID |
-| Unrecognized length/shape (neither CIN-like nor LLPIN-like) |
-Structural | ERROR | INVALID |
-| CIN normalized length !== 21 (including unstripped non-space
-punctuation) | Structural | ERROR | INVALID |
-| CIN [0] not in {L, U} | Structural | ERROR | INVALID |
-| CIN [1..5] non-numeric, [6..7] non-alpha, [8..11] non-
-numeric, [12..14] non-alpha, [15..20] non-numeric |
-Structural | ERROR | INVALID |
-| CIN incorporation year > new Date().getFullYear() |
-Temporal Logic | ERROR | INVALID |
-| LLPIN candidate fails [A-Z]{3}-?[0-9]{4} | Structural | 
-ERROR | INVALID |
-| Internal ASCII spaces stripped during normalization |
-Normalization | WARNING | CHECK (unless ERROR present) |
-| LLPIN valid without canonical hyphen (AAA1234) | Normalization
-| WARNING | CHECK (unless duplicate/error) |
-| LLPIN sequence 0000 or CIN serial 000000 | Engineering
-Assumption | WARNING | CHECK |
-| CIN industry 00000 or unrecognized 2-digit NIC division |
-Reference Table | WARNING | CHECK |
-| CIN state [A-Z]{2} in unverified aliases (CG, UK, UA, DH, 
-LH) or unrecognized | Reference Table | WARNING | CHECK |
-| CIN class [A-Z]{3} unrecognized outside documented 12
-codes | Reference Table | WARNING | CHECK |
-| CIN year < 1857 | Engineering Assumption | WARNING | CHECK |
-| CIN OPC with year < 2014, or L with PTC/OPC/ULT | Cross-
-Segment | WARNING | CHECK |
+Create a complete source archive of the current FileSure CIN & LLPIN Checker project for an external Phase 3.2 code review.
 
-| 2nd+ occurrence of identical normalizedInput in batch |
-Batch Duplicate | WARNING | CHECK (unless already INVALID) |
-| Lowercase input normalized to uppercase (no other issues) |
-Normalization | INFO | **VALID_FORMAT** |
-| Confirmed historical state code (OR, UR, TG, DD, DN) or
-1857–1912 year (no other issues) | Reference Metadata | INFO |
-**VALID_FORMAT** |
-| 1st occurrence of clean canonical CIN or AAA-1234 LLPIN | All
-Checks Passed | None / INFO | **VALID_FORMAT** |
----
-## 7. Final Consistent Diagnostic Catalog
-### 7.1 Errors (severity: 'ERROR' → Status INVALID)
-| Code | Target | Trigger Condition | User-Facing Message |
-| :--- | :--- | :--- | :--- |
-| UNKNOWN_IDENTIFIER_FORMAT | General | Does not match
-CIN-like or LLPIN-like structure | Identifier does not match the
-21-character CIN or AAA-1234 LLPIN format. |
-| FOREIGN_ENTITY_OUT_OF_SCOPE | General | Matches foreign
-registration heuristic (^F-?[0-9]{4,6}$) | Foreign entity
-identifiers (FCRN/FLLPIN) are outside domestic CIN/LLPIN format
-scope. |
-| CIN_INVALID_LENGTH | CIN | CIN-like candidate length !== 
-21 | A CIN must be exactly 21 characters (found N). |
-| CIN_INVALID_LISTING_STATUS | CIN[0] | Character 1 is not L
-or U | Listing status (position 1) must be L (Listed) or U (Unlisted).
-|
-| CIN_INVALID_INDUSTRY_FORMAT | CIN[1..5] | Positions 2–6
-are not 5 ASCII digits | Industry code (positions 2–6) must be 5
-numeric digits. |
-| CIN_INVALID_STATE_FORMAT | CIN[6..7] | Positions 7–8 are
-not 2 ASCII letters | State/UT code (positions 7–8) must be 2
-alphabetic letters. |
-| CIN_INVALID_YEAR_FORMAT | CIN[8..11] | Positions 9–12 are
-not 4 ASCII digits | Incorporation year (positions 9–12) must be 4
-numeric digits. |
-| CIN_FUTURE_YEAR | CIN[8..11] | Parsed year > new 
-Date().getFullYear() | Incorporation year cannot exceed the
-current calendar year (based on local system clock). |
-| CIN_INVALID_CLASS_FORMAT | CIN[12..14] | Positions 13–15
-are not 3 ASCII letters | Company classification (positions 13–15)
-must be 3 alphabetic letters. |
+Project path:
+`/Users/pratikskanoj/filesure-cin-checker`
 
-| CIN_INVALID_REG_NUMBER | CIN[15..20] | Positions 16–21 are
-not 6 ASCII digits | ROC registration number (positions 16–21)
-must be 6 numeric digits. |
-| LLPIN_INVALID_FORMAT | LLPIN | LLPIN candidate fails ^[A-
-Z]{3}-?[0-9]{4}$ | Domestic LLPIN must follow AAA-1234 (3
-letters, hyphen, 4 digits). |
-### 7.2 Warnings (severity: 'WARNING' → Status CHECK, if
-no ERROR)
-| Code | Target | Trigger Condition | User-Facing Message |
-| :--- | :--- | :--- | :--- |
-| INPUT_WHITESPACE_CLEANED | Input | Internal ASCII spaces or
-invisible Unicode characters stripped | Internal whitespace or
-invisible characters were removed during normalization. |
-| LLPIN_HYPHEN_NORMALIZED | LLPIN | Valid AAA1234 supplied
-without canonical hyphen | Missing hyphen in LLPIN was
-normalized to canonical AAA-1234 format. |
-| LLPIN_ZERO_SEQUENCE | LLPIN | Registration digits are 0000 |
-Sequential digits 0000 are atypical for LLPIN issuance; verify
-against MCA records. |
-| CIN_PLACEHOLDER_INDUSTRY_CODE | CIN[1..5] | Industry code
-is 00000 | 00000 is not a MoSPI NIC activity code; may be a
-legacy MCA migration placeholder. |
-| CIN_UNRECOGNIZED_NIC_DIVISION | CIN[1..2] | 2-digit NIC
-division not found in NIC-2008 or documented NIC-2004
-divisions | 2-digit NIC division is unrecognized in standard NIC-
-2008/2004 tables; verify activity code. |
-| CIN_AMBIGUOUS_STATE_CODE | CIN[6..7] | State code is CG, 
-UK, UA, DH, or LH | Uses an unconfirmed or ambiguous state/UT
-alias; verify exact MCA CIN state code. |
-| CIN_UNRECOGNIZED_STATE_CODE | CIN[6..7] | [A-Z]{2} not
-in documented current, historical, or alias lists | Unrecognized 2-
-letter state/UT code; verify against MCA Master Data. |
-| CIN_PRE_1857_OR_ANOMALOUS_YEAR | CIN[8..11] | Year < 
-1857 | Incorporation year predates the 1857 Joint Stock
-Companies Act; verify for typo. |
-| CIN_UNRECOGNIZED_CLASSIFICATION | CIN[12..14] | [A-Z]
-{3} not in the 12 documented MCA classification codes |
-Unrecognized 3-letter classification code; verify against MCA
-Master Data. |
-| CIN_OPC_PRE_2014 | CIN[8..14] | Class is OPC and year < 
-2014 | One Person Company (OPC) was introduced under the
-Companies Act, 2013 (effective 2014); verify if converted from an
-older entity. |
+Archive destination:
+`/Users/pratikskanoj/filesure-cin-checker/filesure-phase-3.2-review.zip`
 
-| CIN_LISTED_PRIVATE_CLASS | CIN[0,12..14] | Listing is L with 
-PTC, OPC, or ULT | Listed flag L paired with private/OPC
-classification; verify if debt-listed or typo. |
-| CIN_ZERO_REGISTRATION_NUMBER | CIN[15..20] | Registration
-number is 000000 | Serial 000000 is atypical for ROC sequential
-numbering; verify against MCA records. |
-| BATCH_DUPLICATE_IDENTIFIER | Batch | 2nd or subsequent
-occurrence of normalizedInput in batch | Duplicate identifier
-(occurrence #N in this batch). |
-### 7.3 Informational Notes (severity: 'INFO' → Does NOT
-downgrade VALID_FORMAT)
-| Code | Target | Trigger Condition | User-Facing Message |
-| :--- | :--- | :--- | :--- |
-| LOWERCASE_NORMALIZED | Input | Trimmed raw input contained
-lowercase ASCII letters | Lowercase letters were normalized to
-uppercase for validation; original input preserved. |
-| CIN_HISTORICAL_STATE_CODE | CIN[6..7] | State code in {OR, 
-UR, TG, DD, DN} | Uses a confirmed historical/transitional
-MCA state/UT code (e.g., OR for Odisha, UR for Uttarakhand, TG
-for Telangana). |
-| CIN_PRE_1913_HISTORICAL_YEAR | CIN[8..11] | Year between 
-1857 and 1912 inclusive | Historical incorporation under pre-
-1913 Indian Companies Act legislation. |
----
-## 8. Unresolved Assumptions List
-The following items cannot be settled purely from public static
-MCA documentation and remain documented assumptions:
-1. **Exhaustiveness of the 12 Company Classification Codes:**
-No public MCA enum specification proves that only those 12 3-
-letter codes exist across legacy 1956-era migrations (mitigated
-by emitting CHECK rather than INVALID for unknown [A-Z]{3}).
-2. **Exact Cutoff Between DH vs DN/DD and LA Issuance:**
-Whether merged DNHDD uses DH, DN, or DD in newer CINs, and
-exact ROC issuance start for LA (Ladakh), remain unverified by
-an official MCA circular (DH and LH emit CHECK).
-3. **Complete Historical NIC-2004 / NIC-1998 Division
-Coverage:** While NIC-2008 is backed by MoSPI's official PDF,
-pre-2008 CINs may carry legacy NIC-1998/2004 divisions
-(mitigated by emitting CHECK rather than INVALID on
+### Include
 
-Continued fromCIN Checker Project Plan
-unrecognized 2-digit divisions).
-4. **MCA Conversion Behavior for OPC Year:** Unverified
-whether every Private-to-OPC conversion preserves the pre-
-2014 incorporation year in the regenerated CIN (mitigated by 
-CHECK rather than INVALID).
-5. **Exact Format Variations of FCRN / FLLPIN:** MCA does not
-publish a public regex spec for foreign entity numbers (F +
-digits); foreign detection uses a conservative heuristic and marks
-them out-of-scope (INVALID).
-6. **Client System Clock Accuracy:** Future-year checks (year 
-> currentYear) depend on the user's browser clock (new 
-Date().getFullYear()).
+- Entire `src/` directory.
+- Entire `tests/` directory.
+- Entire `docs/` directory.
+- `package.json`
+- `package-lock.json`
+- All TypeScript configuration files.
+- Vite and Vitest configuration files.
+- `index.html`
+- Any other relevant project configuration files.
 
----
+Include all Phase 3.2 components, utilities, styles, tests and the existing Phase 3.1 domain implementation.
 
-## You said
+### Exclude
 
-Analyzed VALIDATION_SPECIFICATION.md:L1-245
-Searched "https://www.mca.gov.in" "CG" "UK" "DH" "LA" "LD"
-"TS" state code OR "Monthly Information Bulletin" OR "Annual
-Report" PDF
-Searched site:mca.gov.in "Monthly Information Bulletin" "State"
-"Abbreviations" OR "State/UT" PDF
-Searched site:mca.gov.in "State-wise" "Companies" "CG" "UK"
-"DH" "LA" "LD" "TS" PDF
-Searched "mca.gov.in/bin/dms/getdocument" "Monthly
-Information Bulletin" OR "Abbreviations" "State"
-Searched "https://www.mca.gov.in" "Monthly Information
-Bulletin" URL "CG" OR "UK" OR "DH" OR "LA" OR "LD" OR "TS"
-Searched "https://www.mca.gov.in" "Annual Report" "State"
-abbreviations OR "CIN" PDF URL
-Searched "mcacdm.nic.in" "State" abbreviations "CG" "UK"
-"DH" "LA" "LD" "TS" OR "Monthly Information Bulletin"
-Searched "LD20" OR "LD19" "PTC" CIN Lakshadweep ROC
-Ernakulam Kerala
-Searched "LA202" "PTC" OR "JK202" Ladakh CIN ROC Jammu
-MCA
-Searched "DH202" OR "DN20" OR "DD20" "PTC" CIN Dadra
-Daman ROC Goa
-Searched "CG20" OR "CT20" "PTC" CIN Chhattisgarh "UK20"
-OR "UT20" Uttarakhand MCA
-Edited VALIDATION_SPECIFICATION.md
-Ran verify only spec document exists
-I have completed the Phase 2.2 final evidence and consistency
+- `node_modules/`
+- `dist/`
+- `.git/`
+- `.DS_Store`
+- Cache and temporary files.
+- `.env` files and secrets.
+- Browser automation artifacts and unnecessary generated files.
 
-audit and updated [VALIDATION_SPECIFICATION.md]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/docs/VALIDATION_SPECIFICATION.md).
----
-### 1. Exact Changes Made
-- **Reconciled State/UT Code Evidence Across Sections 2, 3,
-5.3, 6, 7, and 8:**
-- Distinguished **MCA-documented statistical/CDM
-abbreviations** (CG, UK, DH, LA, LD, TS) from **codes with
-credible evidence of actual CIN issuance** and **secondary-
-source-supported historical CIN codes**.
-- **Removed LA and LD from the confirmed current 
-VALID_FORMAT CIN list** and moved CG, UK, UA, DH, LA, LD, and 
-LH into CIN_UNVERIFIED_STATE_CODE (WARNING → CHECK),
-retaining CHECK wherever actual CIN issuance is not sufficiently
-established.
-- Preserved confirmed current CIN codes (33 codes) as 
-VALID_FORMAT, confirmed secondary-supported historical CIN
-codes (OR, UR, TG, DD, DN) as VALID_FORMAT + INFO
-(CIN_HISTORICAL_STATE_CODE), and any other unrecognized 
-[A-Z]{2} code as CHECK (CIN_UNRECOGNIZED_STATE_CODE),
-never INVALID.
-- **Standardized Normalization & Diagnostic Mapping (Sections
-5.1, 6, 7):**
-- Leading/trailing standard ASCII whitespace (' ', '\t')
-trimmed → **No diagnostic**.
-- BOM (\uFEFF), zero-width chars (\u200B–\u200D, \u2060),
-and leading/trailing NBSP (\u00A0) stripped → **INFO**
-(INVISIBLE_WHITESPACE_STRIPPED).
-- Lowercase ASCII letters uppercased → **INFO**
-(LOWERCASE_NORMALIZED), never downgrading VALID_FORMAT.
-- Internal ASCII spaces, internal tabs, and internal NBSP
-stripped → **WARNING** (INPUT_WHITESPACE_CLEANED → 
-CHECK).
-- Arbitrary punctuation/symbols are never silently stripped; 
-rawInput is always preserved untouched.
-- **Defined Explicit Deterministic Candidate Classification
-Precedence (Section 5.2):**
-1. Foreign identifier heuristic (^F-?[0-9]{4,6}$ — kept strictly
-narrow) → UNKNOWN + FOREIGN_ENTITY_OUT_OF_SCOPE
-(INVALID).
-2. Canonical LLPIN (^([A-Z]{3})-([0-9]{4})$) → LLPIN.
+### Verification
 
-3. Unhyphenated LLPIN (^([A-Z]{3})([0-9]{4})$) → 
-LLPIN (LLPIN_HYPHEN_NORMALIZED → CHECK).
-4. CIN-like candidate (length 21, or length 16–25 matching 
-/^[LU][0-9]/, or length 18–24 CIN-shaped alphanumeric) → 
-CIN (segment parse or CIN_INVALID_LENGTH).
-5. Malformed LLPIN-like candidate (5–10 chars with -, /^[A-
-Z]{2,4}-?[0-9]{3,5}$/, or 7-char alphanumeric) → LLPIN
-(LLPIN_INVALID_FORMAT → INVALID).
-6. Unknown identifier fallback → UNKNOWN
-(UNKNOWN_IDENTIFIER_FORMAT → INVALID).
-- **Completed Cross-Section Consistency Audit (Sections 5–
-7):**
-- Aligned every diagnostic's stage, target, trigger condition,
-severity, and resulting row status 1-to-1 between Section 5, the
-Decision Table (Section 6), and the Diagnostic Catalog (Section
-7).
-- Replaced CIN_AMBIGUOUS_STATE_CODE with 
-CIN_UNVERIFIED_STATE_CODE for clarity against 
-CIN_UNRECOGNIZED_STATE_CODE.
----
-### 2. Remaining Unverified Claims
-1. **Consistent CIN Issuance for LA, LD, LH, DH, CG, UK, UA:**
-Official MCA reports document CG, UK, DH, LA, and LD as
-state/UT abbreviations, and secondary registry mirrors show
-isolated examples (LD, LH), but no official MCA CIN specification
-confirms consistent issuance at positions [6..7] — all 7
-therefore emit CHECK.
-2. **Closed Completeness of the 12 Company Classification
-Codes:** Secondary-source supported; unknown [A-Z]{3}
-codes conservatively emit CHECK.
-3. **Public MCA Positional BNF / Regex PDF for CIN & LLPIN:**
-Existence, Master Data, and statutory mandates are officially
-established, while exact byte-offset grammar and unhyphenated 
-AAA1234 handling rely on secondary sources and engineering
-assumptions.
-4. **Year < 1857 Floor & All-Zero Serials (000000 / 0000):**
-Engineering assumptions conservatively handled as CHECK,
-never INVALID.
-5. **Private-to-OPC Conversion CIN Year Behavior (OPC with < 
-2014):** Statutorily anchored in Companies Act, 2013, but
-conversion retention is unverified and handled as CHECK.
-6. **Complete FCRN / FLLPIN Format Variations:** Form 27 /
+1. Do not modify any application source files.
+2. Preserve the original directory structure.
+3. Create the ZIP.
+4. Run `unzip -t` to verify archive integrity.
+5. Confirm that all new Phase 3.2 components are included.
+6. Confirm that `src/domain/` and `docs/VALIDATION_SPECIFICATION.md` are included.
+7. Report the archive size and exact path.
 
-Foreign LLP presence on MCA is officially established, but exact
-regex variants are unverified and out of scope.
----
-### 3. Official Source URLs Added or Retained
-- **Added in Phase 2.2:**
-- https://www.mca.gov.in/bin/dms/getdocument?
-mds=ufb472J7Xw4%252BNuStNOdCTQ%253D%253D&type=ope
-n — MCA *Monthly Information Bulletin on the Corporate Sector*
-PDF (establishes MCA-standardized state/UT statistical reporting
-abbreviations such as CG, UK, DH, LA, LD, TS, without defining
-CIN [6..7] issuance rules).
-- https://mcacdm.nic.in — Official MCA Corporate Data
-Management (CDM) Portal (establishes state/UT reporting
-abbreviations in MCA corporate analytics dashboards, not a CIN
-positional grammar).
-- **Retained from Phase 2.1:**
-- https://www.mca.gov.in
-- 
-https://www.mca.gov.in/content/mca/global/en/mca/
-fo-llp-services/findCinFinalSingleCom.html
-- 
-https://www.mca.gov.in/content/mca/global/en/mca/
-llp-e-filing.html
-- https://www.indiacode.nic.in
-- 
-https://www.indiacode.nic.in/handle/123456789/202
-3?view_type=search&col=
-- https://www.data.gov.in
-- 
-https://www.mospi.gov.in/sites/default/files/main
-_menu/national_industrial_classification/nic_2008
-_17apr09.pdf
-- https://nicfinder.mospi.gov.in/
-- https://microdata.gov.in/
-- https://www.pib.gov.in/PressReleasePage.aspx?
-PRID=2191142
----
-### 4. Decisions Still Requiring Approval
-All major policy decisions are settled and consistent. Only
+Stop after creating and verifying the archive. Do not start Phase 3.3.
 
----
+### What to send me
 
-## ChatGPT said
+1. Upload `filesure-phase-3.2-review.zip`\.
+2. Share one desktop screenshot of the application.
+3. Share one mobile screenshot if available.
 
-confirm whether you approve proceeding to **Phase 3
-(Implementation)** with the current specification as-is,
-specifically:
-- Keeping LA and LD (alongside CG, UK, UA, DH, LH) under CHECK
-(CIN_UNVERIFIED_STATE_CODE), and
-- Stripping BOM / zero-width chars / leading-or-trailing NBSP as 
-INFO (INVISIBLE_WHITESPACE_STRIPPED) while flagging
-internal spaces / internal NBSP as CHECK
-(INPUT_WHITESPACE_CLEANED).
----
-### 5. Confirmation of Output Restrictions
-Verified via ls -la && ls -la docs: **no application files,
-configuration files, or dependencies were created, installed, or
-modified.** Only [VALIDATION_SPECIFICATION.md]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/docs/VALIDATION_SPECIFICATION.md) exists in the
-workspace. Waiting for your approval before starting Phase 3.
+I'll inspect the React state management, component implementation, accessibility, validation integration, responsive layout and tests.
 
----
+**We will approve Phase 3.2 only after that review.**
 
-## You said
+## Prompt:
+28/12/2026, 19:44:58
 
-Searching "nic_2008_17apr09.pdf" OR "NIC 2008" all 2-digit
-divisions "01" "02" "03" ... "99" MoSPI
-Searching "NIC 2004" 2 digit division list "01" to "99" MoSPI
-India
-Searched NIC 2008 division 62 63 64 65 66 68 69 70 71 72 73
-74 75 77 78 79 80 81 82 84 85 86 87 88 90 91 92 93 94 95 96
-97 98 99 MoSPI
-Searching NIC 2008 divisions 01 to 33 MoSPI India agriculture
-mining manufacturing
-Searched NIC 2008 divisions 35 to 61 MoSPI India electricity
-construction wholesale retail transport accommodation
-Searched NIC 2004 divisions 01 to 99 differences with NIC 2008
-MoSPI India "Division 40" "Division 67" "Division 72"
-Searched "Division 01" "Division 10" "Division 20" "Division 30"
-"Division 36" "Division 37" "Division 38" "Division 39" "NIC
-2008" MoSPI
-Searched "NIC 2004" "Division 50" "Division 51" "Division 52"
-"Division 60" "Division 63" "Division 71" "Division 74" MoSPI
-Searched "Division 02" "Division 03" "Division 05" "Division 06"
+Ran create and verify Phase 3.2 ZIP archive
 
-"Division 07" "Division 08" "Division 09" "NIC 2008" MoSPI
-Searched "Division 11" "Division 12" "Division 13" "Division 14"
-"Division 15" "Division 16" "Division 17" "Division 18" "Division
-19" "NIC 2008"
-Searched "Division 21" "Division 22" "Division 23" "Division 24"
-"Division 25" "Division 26" "Division 27" "Division 28" "Division
-29" "Division 31" "Division 32" "Division 33" "NIC 2008"
-Created package.json
-Ran install project dependencies · Exited with code 1
-Ran install project dependencies
-Created tsconfig.json
-Created tsconfig.app.json
-Created tsconfig.node.json
-Created vite.config.ts
-Created vitest.config.ts
-Created index.html
-Created index.css
-Created main.tsx
-Created App.tsx
-Created identifier.ts
-Created stateCodes.ts
-Created companyClassifications.ts
-Created nicDivisions.ts
-Created inputNormalizer.ts
-Created cinParser.ts
-Created llpinParser.ts
-Created classifier.ts
-Created cinValidator.ts
-Created llpinValidator.ts
-Created validateBatch.ts
-Created index.ts
-Edited cinValidator.ts
-Created inputNormalizer.test.ts
-Created parsers.test.ts
-Created validationEngine.test.ts
-Created performance.test.ts
-Ran run typecheck, tests, and build · Exited with code 1
-Edited inputNormalizer.test.ts
-Ran run typecheck, tests, and build
-Phase 3.1 (**Project Foundation and Core Validation Engine**) is
-complete.
----
-
-### 1. Exact Files Created and Modified
-**Project Setup & Configuration:**
-- [package.json](file:///Users/pratikskanoj/filesure-cin-
-checker/package.json) — React 19, TypeScript 5.8, Vite 7.3,
-Tailwind CSS 4.1 (@tailwindcss/vite), Lucide React, Vitest
-3.2
-- [tsconfig.json](file:///Users/pratikskanoj/filesure-cin-
-checker/tsconfig.json), [tsconfig.app.json]
-(file:///Users/pratikskanoj/filesure-cin-checker/tsconfig.app.json),
-[tsconfig.node.json](file:///Users/pratikskanoj/filesure-cin-
-checker/tsconfig.node.json) (strict, 
-noUncheckedIndexedAccess, 
-exactOptionalPropertyTypes, noUnusedLocals, 
-noUnusedParameters)
-- [vite.config.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/vite.config.ts) & [vitest.config.ts]
-(file:///Users/pratikskanoj/filesure-cin-checker/vitest.config.ts)
-- [index.html](file:///Users/pratikskanoj/filesure-cin-
-checker/index.html), [index.css]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/src/styles/index.css), [main.tsx]
-(file:///Users/pratikskanoj/filesure-cin-checker/src/main.tsx),
-[App.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/App.tsx) (minimal placeholder shell only)
-**Domain Engine (src/domain/):**
-- [identifier.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/types/identifier.ts) — Strict domain types,
-diagnostic codes, discriminated candidate/segment unions,
-result & batch summary models
-- [stateCodes.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/references/stateCodes.ts) — Current CIN
-codes, confirmed historical CIN codes, and unverified
-MCA/secondary aliases
-- [companyClassifications.ts](file:///Users/pratikskanoj/filesure-
-cin-checker/src/domain/references/companyClassifications.ts) —
-Documented 12 company classification codes and restricted
-listing set
-- [nicDivisions.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/references/nicDivisions.ts) — NIC-2008 and
-legacy NIC-2004 2-digit division lookup table
-- [inputNormalizer.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/normalizers/inputNormalizer.ts) — Line &
-batch normalization preserving rawInput
-
-- [cinParser.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/parsers/cinParser.ts) — Pure positional 21-
-char CIN slicer
-- [llpinParser.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/parsers/llpinParser.ts) — Pure canonical
-(AAA-1234) & unhyphenated (AAA1234) LLPIN parsers
-- [classifier.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/parsers/classifier.ts) — Deterministic 6-step
-candidate classification precedence
-- [cinValidator.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/validators/cinValidator.ts) — CIN segment,
-reference-table, dynamic year, and cross-segment rules
-- [llpinValidator.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/validators/llpinValidator.ts) — LLPIN
-validation with strict CIN metadata non-inference
-- [validateBatch.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/engine/validateBatch.ts) — Status resolution,
-O(N) duplicate detection, and summary aggregation
-- [index.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/index.ts) — Public domain API barrel
-**Vitest Suite (tests/):**
-- [inputNormalizer.test.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/tests/normalizers/inputNormalizer.test.ts)
-- [parsers.test.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/tests/domain/parsers.test.ts)
-- [validationEngine.test.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/tests/domain/validationEngine.test.ts)
-- [performance.test.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/tests/domain/performance.test.ts)
-*(Note: [VALIDATION_SPECIFICATION.md]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/docs/VALIDATION_SPECIFICATION.md) was left
-untouched.)*
----
-### 2. Architecture and Module Responsibilities
-The domain layer is completely decoupled from React and
-browser APIs:
-1. **Normalizers** (normalizeLine, normalizeBatchInput):
-Preserve rawInput and lineNumber, skip blank lines, emit
-diagnostics accurately for invisible chars, internal spaces, and
-
-lowercase letters without dropping arbitrary punctuation.
-2. **Classifier & Parsers** (classifyCandidate, 
-parseCinSegments, parseCanonicalLlpin, 
-parseUnhyphenatedLlpin): Apply the 6-step precedence
-order and slice raw segments without reference-table logic.
-3. **Reference Tables** (stateCodes.ts, 
-companyClassifications.ts, nicDivisions.ts): Pre-
-constructed ReadonlyMaps with explicit evidenceTier
-metadata.
-4. **Validators** (validateCin, validateLlpin): Evaluate
-syntax (ERROR → INVALID), reference lookups & cross-segment
-checks (WARNING → CHECK), and historical metadata (INFO).
-5. **Batch Engine** (validateBatch, 
-validateSingleIdentifier, resolveValidationStatus):
-Resolves status (ERROR > WARNING > INFO/Clean), detects
-duplicates in O(N) using Maps, preserves 
-isDuplicate/duplicateCount/occurrenceIndex on all
-occurrences, and computes BatchValidationSummary.
----
-### 3. Implemented Validation Rules
-Implemented strictly per Phase 2.2
-[VALIDATION_SPECIFICATION.md]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/docs/VALIDATION_SPECIFICATION.md):
-- Lowercase normalization (INFOLOWERCASE_NORMALIZED) and
-edge ASCII whitespace trimming do not downgrade 
-VALID_FORMAT.
-- BOM, zero-width chars, and leading/trailing NBSP emit INFO
-(INVISIBLE_WHITESPACE_STRIPPED); internal
-spaces/tabs/internal NBSP emit WARNING
-(INPUT_WHITESPACE_CLEANED → CHECK).
-- Arbitrary punctuation is preserved intact so malformed inputs
-fail structurally (INVALID).
-- Narrow foreign identifier heuristic (^F-?[0-9]{4,6}$) emits 
-FOREIGN_ENTITY_OUT_OF_SCOPE (INVALID).
-- Unhyphenated LLPIN (AAA1234) normalizes to canonical AAA-
-1234 with CHECK (LLPIN_HYPHEN_NORMALIZED); all CIN-only
-fields remain null.
-- Confirmed current (33) and secondary-supported historical
-(OR, UR, TG, DD, DN) state codes yield VALID_FORMAT (with INFO
-on historical); unverified aliases (CG, UK, UA, DH, LA, LD, LH) and
-unrecognized [A-Z]{2} codes emit CHECK.
-
-- Unknown [A-Z]{3} classification codes and unknown 2-digit
-numeric NIC divisions (plus 00000) emit CHECK, not INVALID.
-- Dynamic year check (new Date().getFullYear()): year > 
-currentYear emits INVALID (CIN_FUTURE_YEAR); year < 
-1857 emits CHECK; 1857–1912 emits INFO.
-- Cross-segment & zero serial checks (OPC < 2014, L + 
-PTC/OPC/ULT, 000000, 0000) emit CHECK.
-- Batch duplicates: 1st occurrence keeps its own status; 2nd+
-occurrences become CHECK (BATCH_DUPLICATE_IDENTIFIER)
-unless already INVALID.
----
-### 4. Reference-Data Evidence Limitations
-- **State/UT Codes & Company Classifications:** Tagged 
-SECONDARY_SOURCE_SUPPORTED or UNVERIFIED because MCA
-does not publish a closed public CIN enum specification PDF;
-unverified/unrecognized alphabetic entries therefore emit CHECK
-instead of INVALID.
-- **NIC Divisions:** Tagged OFFICIALLY_SUPPORTED via
-MoSPI's NIC-2008 PDF and NIC-2004 records
-(microdata.gov.in / nicfinder.mospi.gov.in); NIC-2025
-(6-digit) is not assumed in 5-digit CINs, and unrecognized 2-
-digit divisions emit CHECK.
----
-### 5. Number of Tests Written and Passed
-- **npm test (vitest run):** **4 test files passed, 23 tests
-passed (0 failed, 0 skipped)** in 468ms:
-- tests/normalizers/inputNormalizer.test.ts: 6
-passed
-- tests/domain/parsers.test.ts: 4 passed
-- tests/domain/validationEngine.test.ts: 12 passed
-- tests/domain/performance.test.ts: 1 passed (5,000
-mixed identifiers validated in 26ms)
----
-### 6. TypeScript and Production Build Results
-- **npm run typecheck (tsc -b --pretty false):**
-Passed with exit code 0 (0 errors).
-
----
-
-## ChatGPT said
-
-- **npm run build (tsc -b && vite build):** Passed with
-exit code 0, built dist/ in 1.49s (dist/index.html 0.48 kB, 
-dist/assets/index-BlmnOels.css 8.44 kB, 
-dist/assets/index-Blz_zTf5.js 224.57 kB).
----
-### 7. Unresolved Issues or Deviations from the Specification
-- None. All rules and diagnostic codes match
-[VALIDATION_SPECIFICATION.md]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/docs/VALIDATION_SPECIFICATION.md) Phase 2.2.
----
-### 8. Synthetic Test Data Confirmation
-All identifiers used across all 23 Vitest test cases are **synthetic
-structural test patterns** (e.g., U74900MH2018PTC000001, 
-L62011MH2019PLC000001, ABA-0001); no fabricated real-
-company records were created.
-Waiting for your approval before proceeding to **Phase 3.2 (UI &
-Utilities Implementation)**.
-
----
-
-## ChatGPT said
-
-- **Download / Archive Path:** [filesure-phase-3.1-source.zip]
-(file:///Users/pratikskanoj/filesure-cin-checker/filesure-phase-
-3.1-source.zip)
-- **Archive Size:** 64K compressed (234,762 bytes
-uncompressed across 41 archive entries)
-### Main Folders and Files Included
-- **src/**
-- src/App.tsx, src/main.tsx, src/styles/index.css
-- src/domain/index.ts
-- src/domain/types/identifier.ts
-- src/domain/normalizers/inputNormalizer.ts
-- src/domain/parsers/cinParser.ts, llpinParser.ts, 
-classifier.ts
-- src/domain/references/stateCodes.ts, 
-companyClassifications.ts, nicDivisions.ts
-- src/domain/validators/cinValidator.ts, 
-llpinValidator.ts
-- src/domain/engine/validateBatch.ts
-- **tests/**
-- tests/normalizers/inputNormalizer.test.ts
-- tests/domain/parsers.test.ts, 
-validationEngine.test.ts, performance.test.ts
-- **docs/**
-- docs/VALIDATION_SPECIFICATION.md
-- **Root Configuration & Entry Files**
-- package.json, package-lock.json
-- tsconfig.json, tsconfig.app.json, 
-tsconfig.node.json
-- vite.config.ts, vitest.config.ts, index.html
-### Exclusion Verification
-Confirmed via unzip -l that node_modules/, dist/, .git/, 
-.DS_Store, TypeScript build cache files (*.tsbuildinfo), and
-environment/secret files (*.env*) are completely excluded. No
-application changes were made.
-
----
-
-## You said
-
-Analyzed stateCodes.ts:L230-315
-Analyzed validationEngine.test.ts:L120-170
-Analyzed stateCodes.ts:L315-350
-Analyzed validationEngine.test.ts:L105-135
-Edited stateCodes.ts
-Edited validationEngine.test.ts
-Ran run tests, typecheck, and build
-The targeted Phase 3.1 audit correction is complete and verified.
-### 1. Files Modified
-- [stateCodes.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/references/stateCodes.ts)
-- [validationEngine.test.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/tests/domain/validationEngine.test.ts)
-### 2. Exact Correction Made
-- Removed modernEquivalent: 'DH' from the DD (*Daman
-and Diu (Historical UT code)*) and DN (*Dadra and Nagar Haveli
-(Historical UT code)*) entries in HISTORICAL_STATE_ENTRIES
-within [stateCodes.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/domain/references/stateCodes.ts#L321-L337).
-- Preserved their names, HISTORICAL_SECONDARY_SUPPORTED
-category, SECONDARY_SOURCE_SUPPORTED evidence tier, INFO
-diagnostic (CIN_HISTORICAL_STATE_CODE), and 
-VALID_FORMAT status.
-- Preserved OR → OD, UR → UT, TG → TS, all 33 current state
-codes, and all 7 unverified aliases (CG, UK, DH, LA, LD, LH, UA)
-untouched.
-filesure-phase-3.…
-
----
-
-## ChatGPT said
-
-### 3. Regression Tests Added
-Updated [validationEngine.test.ts]
-(file:///Users/pratikskanoj/filesure-cin-
-checker/tests/domain/validationEngine.test.ts#L109-L157) using
-synthetic identifiers to verify:
-- Both DD (U74900DD2015PTC000001) and DN
-(U74900DN2015PTC000001) return VALID_FORMAT, include 
-CIN_HISTORICAL_STATE_CODE with INFO severity, and emit 
-hint: undefined without mentioning DH.
-- OR, UR, and TG continue to return VALID_FORMAT with 
-CIN_HISTORICAL_STATE_CODE (INFO) and their OD, UT, and TS
-hints.
-- Unverified aliases (CG, UK, DH, LA, LD, LH, UA) continue to
-return CHECK (CIN_UNVERIFIED_STATE_CODE).
-### 4. Test Results and Total Test Count
-- **npm test (vitest run):** **4 test files passed, 23 tests
-passed (0 failed, 0 skipped)** in 625ms.
-### 5. Typecheck Result
-- **npm run typecheck (tsc -b --pretty false):**
-Passed with exit code 0 (0 errors).
-### 6. Build Result
-- **npm run build (tsc -b && vite build):** Passed with
-exit code 0, built in 1.52s (dist/index.html 0.48 kB, 
-dist/assets/index-CUR_OJUH.css 10.56 kB, 
-dist/assets/index-Ctk04onl.js 224.57 kB).
-### 7. Remaining Issues or Deviations
-- None. Note that the earlier [filesure-phase-3.1-source.zip]
-(file:///Users/pratikskanoj/filesure-cin-checker/filesure-phase-
-3.1-source.zip) archive created before this correction was not
-regenerated; let me know if you want a refreshed archive or are
-ready to proceed to Phase 3.2.
-
----
-
-## ChatGPT said
+The complete Phase 3.2 source archive has been created and verified without modifying any application source files.
 
 ### Archive Details
-- **Download / Archive Path:** [filesure-phase-3.1-final.zip]
-(file:///Users/pratikskanoj/filesure-cin-checker/filesure-phase-
-3.1-final.zip)
-- **Archive Size:** 64K compressed (235,801 bytes
-uncompressed across 41 archive entries)
+- **Download / Archive Path:** [filesure-phase-3.2-review.zip](file:///Users/pratikskanoj/filesure-cin-checker/filesure-phase-3.2-review.zip)
+- **Archive Size:** `84K` compressed (`289,620` bytes uncompressed across 62 archive entries)
+
 ### Verification Results
-- **Integrity (unzip -t):** Passed — No errors detected 
-in compressed data of filesure-phase-3.1-
-final.zip.
-- **Updated stateCodes.ts Confirmed:** Verified inside the
-archive (src/domain/references/stateCodes.ts, 13,876
-bytes) that DD and DN retain 
-HISTORICAL_SECONDARY_SUPPORTED / 
-SECONDARY_SOURCE_SUPPORTED without modernEquivalent: 
-'DH'.
-- **Updated validationEngine.test.ts Confirmed:**
-Verified inside the archive
-(tests/domain/validationEngine.test.ts, 14,298
-bytes) that the newly added DD/DN and OR/UR/TG regression tests
-are included.
-- **Included Structure:** src/, tests/, docs/
-(VALIDATION_SPECIFICATION.md), package.json, 
-package-lock.json, tsconfig.json, tsconfig.app.json, 
-tsconfig.node.json, vite.config.ts, 
-vitest.config.ts, and index.html.
-- **Excluded:** node_modules/, dist/, .git/, .DS_Store,
-cache files (*.tsbuildinfo), and .env* files.
-Stopped here as requested—no Phase 3.2 work has started.
+- **Integrity (`unzip -t`):** Passed — `No errors detected in compressed data of filesure-phase-3.2-review.zip.`
+- **Phase 3.2 Components & Utilities Included:**
+  - `src/App.tsx`, `src/main.tsx`, `src/styles/index.css`, `src/utils/resultFilters.ts`
+  - `src/components/ui/Card.tsx`
+  - `src/components/layout/Header.tsx`, `MainLayout.tsx`
+  - `src/components/input/IdentifierInput.tsx`
+  - `src/components/results/SummaryCards.tsx`, `ResultFilters.tsx`, `ResultsTable.tsx`, `ResultRow.tsx`, `ResultDetails.tsx`, `StatusBadge.tsx`, `DiagnosticList.tsx`, `EmptyState.tsx`
+- **Phase 3.1 Domain, Tests, Docs & Configs Included:**
+  - Entire `src/domain/` (`types/`, `normalizers/`, `parsers/`, `references/`, `validators/`, `engine/`, `index.ts`)
+  - Entire `tests/` (`tests/domain/`, `tests/normalizers/`, `tests/utils/resultFilters.test.ts`)
+  - `docs/VALIDATION_SPECIFICATION.md`
+  - `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `vitest.config.ts`, `index.html`
+- **Excluded:** `node_modules/`, `dist/`, `.git/`, `.DS_Store`, cache files (`*.tsbuildinfo`), `.env*` files, and browser verification scripts.
+
+Stopped here as requested—no Phase 3.3 work has started.
+
+## Response:
+28/12/2026, 19:45:00 · gpt-6
+
+Perfect. The Phase 3.2 review archive has been created, and the reported ZIP integrity check passed.
+
+(Archive preparation complete)
+
+**Next, upload `filesure-phase-3.2-review.zip` here.**
+
+Its location on your Mac is\:
+
+`/Users/pratikskanoj/filesure-cin-checker/filesure-phase-3.2-review.zip`
+
+Use the ChatGPT attachment (+) button to upload it.
+
+Please also attach\:
+
+- One full desktop screenshot of FileSure.
+- One mobile screenshot (if available).
+
+I'll then inspect the actual source code, particularly\:
+
+1. Validation engine integration.
+2. React state management and stale-result handling.
+3. CIN/LLPIN result details.
+4. Filtering, search and duplicate handling.
+5. Responsive UI and accessibility.
+6. Test coverage and specification compliance.
+
+**Phase 3.2 is not formally approved yet.** We will proceed to Phase 3.3 only after the source review.
+
+## Prompt:
+28/12/2026, 19:46:12
+
+[Attachment: filesure-phase-3.2-review.zip]
+
+## Response:
+28/12/2026, 19:46:14 · gpt-6
+
+> **Inspecting ZIP archive contents and integrity**
+>
+>
+> ****
+>
+> 
+>
+> **Reviewing findings**
+>
+> I’m evaluating the reported issues and weighing severity. The duplicate identifiers appear intentional, responsive overflow is handled, and local processing seems accurate. I’m checking smaller accessibility concerns, especially references to conditionally rendered details.
+>
+> **Reviewed findings**
+>
+> 
+>
+> **Inspected archive integrity, source files, filtering logic, and identifier input truncation**
+>
+> 
+>
+> Worked for 32s
+
+I've received and inspected `filesure-phase-3.2-review.zip`\. The archive contains all 62 expected entries, and its ZIP integrity check passed.
+
+## Phase 3.2 - Approved
+
+(Source review passed)
+
+I reviewed the actual React and TypeScript implementation, not just the Antigravity completion report.
+
+| Review area | Result |
+|--------|--------|
+| Project structure | (Passed) |
+| Domain engine integration | (Passed) |
+| CIN and LLPIN separation | (Passed) |
+| React state management | (Passed) |
+| Original input preservation | (Passed) |
+| Duplicate handling | (Passed) |
+| Search and filters | (Passed) |
+| Expandable details | (Passed) |
+| Responsive layout implementation | (Passed) |
+| Compliance messaging | (Passed) |
+
+### What I particularly liked
+
+1. `App.tsx` keeps the application state separate from the domain engine.
+2. Editing the textarea doesn't silently change previously generated results.
+3. CIN, LLPIN and UNKNOWN details have separate rendering paths.
+4. LLPINs don't receive invented state, year or listing metadata.
+5. Duplicate rows retain independent expansion controls.
+6. The result filters are implemented as pure utility functions.
+
+### Two improvements to remember
+
+These are not blockers for Phase 3.2\:
+
+- The desktop results table uses horizontal scrolling at intermediate screen widths. We can refine column visibility in a later UI polish pass.
+- The committed tests cover domain logic and filter utilities, but there are no dedicated React component or integration test files yet.
+
+The reported 27 passing tests, typecheck and build are encouraging. I inspected the source, but haven't independently reproduced those commands.
 
 ---
 
-## You said
+## Next: Phase 3.3 - CSV export and file import
 
-Writing index.css
-Created Header.tsx
-Created MainLayout.tsx
-Created Card.tsx
-Created IdentifierInput.tsx
-Edited index.css
-Created resultFilters.ts
-Created StatusBadge.tsx
-Created DiagnosticList.tsx
-Created SummaryCards.tsx
-Created ResultFilters.tsx
-Created EmptyState.tsx
-Created ResultDetails.tsx
-Created ResultRow.tsx
-Created ResultsTable.tsx
-Writing App.tsx
-Created resultFilters.test.ts
-Edited App.tsx
-Ran run tests, typecheck, and build
-Canceled start Vite development server
-Ran check available browser verification tools
-Created verify_ui.py
-Ran run headless browser UI verification · Exited with code 1
-Ran run headless browser UI verification · Exited with code 1
-Analyzed Card.tsx:L1-19
-Analyzed SummaryCards.tsx:L1-81
-Edited Card.tsx
-Ran run headless browser UI verification
-Killed task Start Vite development server
-Ran run final tests, typecheck, and build
-Phase 3.2 (**Main Application UI**) is complete and verified.
----
-### 1. Files Created
-- **Layout & UI Primitives:**
-- [Header.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/layout/Header.tsx)
-- [MainLayout.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/layout/MainLayout.tsx)
-- [Card.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/ui/Card.tsx)
+This is the next logical step: users should be able to import a batch from a file and export the actual validation results.
 
-- **Input Workspace:**
-- [IdentifierInput.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/input/IdentifierInput.tsx)
-- **Results, Filtering & Inspection:**
-- [StatusBadge.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/StatusBadge.tsx)
-- [DiagnosticList.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/DiagnosticList.tsx)
-- [SummaryCards.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/SummaryCards.tsx)
-- [ResultFilters.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/ResultFilters.tsx)
-- [EmptyState.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/EmptyState.tsx)
-- [ResultDetails.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/ResultDetails.tsx)
-- [ResultRow.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/ResultRow.tsx)
-- [ResultsTable.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/components/results/ResultsTable.tsx)
-- **Utilities & Tests:**
-- [resultFilters.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/src/utils/resultFilters.ts)
-- [resultFilters.test.ts](file:///Users/pratikskanoj/filesure-cin-
-checker/tests/utils/resultFilters.test.ts)
-### 2. Files Modified
-- [App.tsx](file:///Users/pratikskanoj/filesure-cin-
-checker/src/App.tsx) — Wired application state (rawInput, 
-validatedInputSnapshot, batchResult, filters, search,
-expanded rows) to validateBatch(rawInput) from 
-src/domain
-- [index.css](file:///Users/pratikskanoj/filesure-cin-
-checker/src/styles/index.css) — Light-theme base typography, 
-#f8fafc canvas, #0f172a text, and .tabular-nums helper
----
-### 3. Component Architecture
-- **App.tsx (State Orchestrator):** Holds rawInput, 
-batchResult, filter/search state, and expandedLineNumbers
-(Set<number> keyed by lineNumber so duplicates expand
-independently). Editing the textarea never mutates 
-batchResult; instead, a non-intrusive stale banner indicates
-when input differs from the last validated snapshot.
+(Phase 3.2 approved) (Ready for Phase 3.3)
 
-- **layout/ (Header, MainLayout):** Sticky top navigation
-(FileSure, CIN & LLPIN Checker, Browser-local 
-processing, Format validation only) and persistent
-compliance scope footer.
-- **input/ (IdentifierInput):** Multiline monospace
-textarea with live character & non-empty line counts, Sample 
-input (synthetic test patterns only), Clear, Validate
-(disabled on blank input, supports Ctrl/Cmd+Enter).
-- **results/ (SummaryCards, ResultFilters, 
-ResultsTable, ResultRow, ResultDetails, StatusBadge, 
-DiagnosticList, EmptyState):** Responsive desktop/tablet
-9-column table (md:+) and mobile stacked cards (<768px),
-memoized pure filtering (filterValidationResults), and
-type-specific expandable inspectors (CIN 6-segment breakdown,
-LLPIN strict non-inference panel, UNKNOWN diagnostics panel).
----
-### 4. Features Implemented
-- Light-themed enterprise SaaS layout (off-white #f8fafc
-canvas, crisp white #ffffff cards, hairline slate-200 borders,
-restrained semantic green/amber/rose status pills, Lucide icons,
-zero gradients/dark surfaces/emojis).
-- Synthetic Sample input preset covering valid listed CIN
-(L62011MH2019PLC000001), historical OR CIN
-(U74900OR2005PTC000002), canonical LLPIN (ABA-0001),
-lowercase unhyphenated LLPIN (aba0002), unverified CG CIN
-(U74900CG2021PTC000003), invalid length CIN
-(U74900MH2018PTC00001), duplicate LLPIN (ABA-0001), and
-unknown token (NOT-VALID-ID).
-- Summary strip displaying all 8 
-BatchValidationResult.summary metrics plus skipped
-blank line count.
-- Non-mutating filters (All results, Valid format, Needs 
-checking, Invalid, All types, CIN, LLPIN, Unknown),
-search across rawInput and normalizedInput, visible count
-indicator, and zero-match reset state.
-- Preserved original rawInput display with separate normalized
-display and Duplicate #occurrence/total badges.
-- Expandable row details with strict LLPIN non-inference (never
-displays CIN-only metadata).
----
-### 5. Domain Engine Reuse Confirmation
+Paste this single prompt into Antigravity\:
 
-- **Zero files under src/domain/ were modified.**
-- All validation flows exclusively through 
-validateBatch(rawInput) imported from src/domain, with
-zero duplicated parsing/validation logic in React and zero policy
-changes.
----
-### 6. Test Results
-- **npm test (vitest run):** **5 test files passed, 27 tests
-passed (0 failed, 0 skipped)** in 526ms:
-- tests/domain/parsers.test.ts: 4 passed
-- tests/normalizers/inputNormalizer.test.ts: 6
-passed
-- tests/domain/validationEngine.test.ts: 12 passed
-- tests/utils/resultFilters.test.ts: 4 passed
-- tests/domain/performance.test.ts: 1 passed
----
-### 7. Typecheck Result
-- **npm run typecheck (tsc -b --pretty false):**
-Passed with exit code 0 (0 errors).
----
-### 8. Build Result
-- **npm run build (tsc -b && vite build):** Passed with
-exit code 0, built in 1.48s (dist/index.html 0.48 kB, 
-dist/assets/index-55dov5ze.css 26.97 kB, 
-dist/assets/index-CGoD6Zha.js 294.90 kB).
----
-### 9. Development Server Verification Result
-- Started Vite dev server (vite --port 4173 --strictPort,
-ready in 199ms) and ran headless Chromium Playwright
-verification against http://localhost:4173/ covering all
-required interactive scenarios (initial empty state, disabled
-Validate button, synthetic sample batch,
-valid/historical/unverified/invalid CINs,
-canonical/unhyphenated/duplicate LLPINs with zero CIN-only
-fields, unknown token, status/type filters, search & reset, stale
-input banner, clear & revalidate, and mobile 375x812 layout with
-zero horizontal overflow and zero console/page errors). Stopped
+**document: **
+
+# FileSure CIN & LLPIN Checker - Phase 3.3: File Import and CSV Export
+
+Project location:
+`/Users/pratikskanoj/filesure-cin-checker`
+
+Phase 3.1 and Phase 3.2 are approved.
+
+## 1. Objective
+
+Implement reliable browser-local file import and CSV export.
+
+Users should be able to:
+- Import identifiers from `.txt` and `.csv` files.
+- Validate imported identifiers using the existing validation engine.
+- Export the complete validation results as a CSV file.
+- Export only the currently filtered results when desired.
+
+## 2. Strict architecture requirements
+
+Reuse the existing:
+- React + TypeScript + Vite.
+- Existing domain engine.
+- Existing `BatchValidationResult` and `ValidationResult` types.
+- Existing results and input components.
+
+Do not:
+- Modify domain validation policies.
+- Duplicate CIN or LLPIN parsing logic.
+- Add a backend or database.
+- Make external network requests.
+- Add unnecessary dependencies.
+- Change the existing validation specification.
+
+All file processing must happen locally in the browser.
+
+## 3. TXT file import
+
+Support `.txt` files.
+
+Requirements:
+- One identifier per line.
+- Preserve the imported text exactly.
+- Display the filename.
+- Load its content into the existing textarea.
+- Do not automatically validate after import.
+- Let the user inspect and edit the imported text before clicking Validate.
+
+Handle:
+- Empty files.
+- Files containing only whitespace.
+- Large files.
+- Read failures.
+- Unsupported extensions.
+
+Do not silently discard identifier lines.
+
+## 4. CSV file import
+
+Support `.csv` files.
+
+Implement a simple, robust CSV reader.
+
+Support:
+- Header and headerless files.
+- Quoted CSV fields.
+- Commas inside quoted fields.
+- Escaped double quotes.
+- CRLF and LF line endings.
+
+Provide a clear column selection interface.
+
+Allow the user to select the column containing CIN/LLPIN identifiers.
+
+If a CSV contains a recognizable column name such as:
+- CIN
+- LLPIN
+- CIN/LLPIN
+- Corporate Identification Number
+- LLP Identification Number
+- Identifier
+
+Preselect that column where possible.
+
+If no recognizable column exists, ask the user to select a column.
+
+Do not guess silently.
+
+### CSV import workflow
+
+1. User selects a CSV file.
+2. Application reads the CSV locally.
+3. Application displays detected headers or column positions.
+4. User selects the identifier column.
+5. Application extracts values from that column.
+6. Extracted values are placed into the textarea, one per line.
+7. User reviews the imported data.
+8. User clicks Validate.
+
+Do not validate automatically.
+
+If the CSV has malformed quoting or an unusable structure, show a meaningful error.
+
+## 5. CSV export
+
+Add two export options:
+
+**A. Export all results**
+
+Export every result from the most recent validation batch.
+
+**B. Export filtered results**
+
+Export only rows currently visible after status, type and search filtering.
+
+Include these columns:
+
+1. Original Input
+2. Normalized Input
+3. Line Number
+4. Identifier Type
+5. Validation Status
+6. Duplicate
+7. Duplicate Occurrence
+8. Duplicate Count
+9. Listing Status
+10. State Code
+11. State Name
+12. Incorporation Year
+13. Company Classification
+14. Company Classification Label
+15. Industry Code
+16. Industry Division Code
+17. Industry Division Description
+18. Registration Number
+19. Error Count
+20. Warning Count
+21. Info Count
+22. Diagnostic Codes
+23. Diagnostic Messages
+
+Use actual values from the validation results.
+
+For multiple diagnostic codes or messages, use a consistent delimiter.
+
+Represent unavailable fields as empty CSV cells, not fabricated values.
+
+## 6. CSV safety
+
+Implement proper CSV escaping:
+- Quote fields containing commas, quotes or newlines.
+- Escape embedded quotes correctly.
+- Preserve Unicode.
+- Use UTF-8.
+- Add a UTF-8 BOM if necessary for Excel compatibility.
+
+Protect against CSV formula injection.
+
+For exported user-controlled text cells, handle values beginning with:
+- `=`
+- `+`
+- `-`
+- `@`
+
+Do not corrupt the underlying validation result or displayed identifier. Apply protection only to the exported representation.
+
+## 7. User interface
+
+Integrate import controls into the existing input workspace.
+
+Add:
+- Import TXT button.
+- Import CSV button.
+- Filename indicator after successful import.
+- Clear imported-file state when appropriate.
+- CSV column selector where required.
+- Import error and success messages.
+
+Add export controls to the results workspace.
+
+Include:
+- Export all results.
+- Export filtered results.
+
+Disable export when there are no validation results.
+
+Use the existing light enterprise design system and Lucide icons.
+
+Maintain mobile responsiveness and keyboard accessibility.
+
+Do not redesign the existing application.
+
+## 8. Implementation structure
+
+Create reusable modules where appropriate, for example:
+
+`src/utils/fileImport.ts`
+`src/utils/csvParser.ts`
+`src/utils/csvExport.ts`
+
+Create components for file import or export only where necessary.
+
+Keep CSV parsing and serialization separate from React components.
+
+Use strict TypeScript types.
+
+Avoid `any`.
+
+## 9. Security and privacy
+
+- Never upload files.
+- Never transmit identifiers externally.
+- Never store imported data in localStorage.
+- Never evaluate imported content as code.
+- Treat all imported file contents as untrusted text.
+- Do not modify the original validation data during export.
+
+## 10. Tests
+
+Add comprehensive tests for:
+
+### TXT import
+- Normal multiline input.
+- Empty file.
+- Whitespace-only file.
+- Preserving original line content.
+
+### CSV parser
+- Header detection.
+- Headerless CSV.
+- Quoted fields.
+- Commas inside quoted fields.
+- Escaped quotes.
+- CRLF and LF.
+- Malformed quoting.
+- Empty rows.
+- Unicode.
+
+### CSV export
+- Correct column order.
+- Empty/null field handling.
+- Quotes and commas.
+- Embedded newlines.
+- Unicode.
+- Formula injection protection.
+- Multiple diagnostics.
+
+### UI
+Test import, column selection, export and disabled states where practical.
+
+Use synthetic identifiers only.
+
+## 11. Verification
+
+Run:
+
+- `npm test`
+- `npm run typecheck`
+- `npm run build`
+
+Fix all errors.
+
+Verify:
+- TXT import.
+- CSV import with recognizable headers.
+- CSV import without recognizable headers.
+- Column selection.
+- Manual editing after import.
+- Validation after import.
+- Export all.
+- Export filtered.
+- CSV opening and content integrity.
+
+## 12. Scope restrictions
+
+Do not implement:
+- PDF export.
+- Authentication.
+- Database.
+- Backend.
+- MCA API.
+- Deployment.
+- User accounts.
+- AI chat export.
+
+Do not begin Phase 3.4.
+
+## 13. Final report
+
+Report:
+1. Files created.
+2. Files modified.
+3. Import features.
+4. Export features.
+5. CSV parsing and security behavior.
+6. Tests added and results.
+7. Typecheck result.
+8. Build result.
+9. Known issues.
+
+Stop and wait for approval.
+
+**After Antigravity finishes, send me its report and the updated ZIP.** We'll review Phase 3.3 before moving forward.
+
+## Prompt:
+28/12/2026, 19:50:17
+
+Analyzed App.tsx:L1-135
+Analyzed IdentifierInput.tsx:L1-162
+Analyzed ResultFilters.tsx:L1-150
+Analyzed ResultsTable.tsx:L1-118
+Created csvParser.ts
+Created fileImport.ts
+Created csvExport.ts
+
+Error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 167h10m52s. (Error ID: 256412ac-bbef-4714-9550-3c7c5dc03ccc-240)
+
+## Response:
+28/12/2026, 19:50:20 · gpt-6
+
+Antigravity has reached its individual usage quota before completing Phase 3.3. Don't worry-we can preserve the work already completed.
+
+(Phase 3.3 - Incomplete)
+
+### What has been completed so far
+
+Antigravity reports that it created\:
+
+- `src/utils/csvParser.ts`
+- `src/utils/fileImport.ts`
+- `src/utils/csvExport.ts`
+
+It also inspected the existing application components\:
+
+- `App.tsx`
+- `IdentifierInput.tsx`
+- `ResultFilters.tsx`
+- `ResultsTable.tsx`
+
+### What is still pending
+
+| Task | Status |
+|--------|--------|
+| TXT import implementation | Started, not verified |
+| CSV parser | File created, not audited |
+| CSV column selection | Pending |
+| CSV export | File created, not audited |
+| UI integration | Pending |
+| Formula injection protection | Pending |
+| Unit tests | Pending |
+| Typecheck and build | Pending |
+
+**Important: Do not assume the three created files are complete or correct.**
+
+### What I recommend now
+
+1. Don't delete or reset anything.
+2. Don't ask Antigravity to regenerate the files.
+3. Don't start Phase 3.4.
+4. Preserve the current project and its changes.
+
+We can continue in two ways: wait for Antigravity's quota reset or use another coding environment to finish the remaining work.
+
+### First, preserve the current work
+
+Paste this into Antigravity only if it becomes available again\:
+
+**document: **
+
+Do not implement anything further.
+
+Create a backup ZIP of the current FileSure project, including all current Phase 3.3 changes.
+
+Include `src/`, `tests/`, `docs/`, package files and project configurations.
+
+Exclude `node_modules/`, `dist/`, `.git/`, cache files and secrets.
+
+Save it as:
+
+`/Users/pratikskanoj/filesure-cin-checker/filesure-phase-3.3-in-progress.zip`
+
+Verify the ZIP with `unzip -t`.
+
+Do not modify, delete or regenerate any source files.
+
+Report the archive path and stop.
+
+**My suggestion\:** Upload the current project ZIP here when you have it. I can inspect the three new utility files and determine exactly what remains, so we don't waste your existing work or repeat completed tasks.
+
+## Prompt:
+28/12/2026, 19:51:08
+
+Ran create and verify backup ZIP archive
+
+The backup ZIP archive has been created and verified with `unzip -t` (`No errors detected`), without modifying, deleting, or regenerating any source files.
+
+- **Archive Path:** [filesure-phase-3.3-in-progress.zip](file:///Users/pratikskanoj/filesure-cin-checker/filesure-phase-3.3-in-progress.zip)
+- **Archive Size:** `89K`
+- **Included:** `src/` (including `csvParser.ts`, `fileImport.ts`, `csvExport.ts`), `tests/`, `docs/`, `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `vitest.config.ts`, and `index.html`.
+- **Excluded:** `node_modules/`, `dist/`, `.git/`, `.DS_Store`, `*.tsbuildinfo` cache files, and `.env*` files.
+
+Stopped here as requested.
+
+## Response:
+28/12/2026, 19:51:09 · gpt-6
+
+Good. Your Phase 3.3 work is safely backed up, and the ZIP integrity check passed.
+
+(Backup secured)
+
+**Please upload `filesure-phase-3.3-in-progress.zip` here** using the attachment (+) button.
+
+Local path\:
+
+`/Users/pratikskanoj/filesure-cin-checker/filesure-phase-3.3-in-progress.zip`
+
+Once uploaded, I'll inspect\:
+
+1. `csvParser.ts` — CSV parsing correctness.
+2. `fileImport.ts` — TXT/CSV import behavior.
+3. `csvExport.ts` — export structure and formula-injection protection.
+4. Existing React components — integration points.
+5. Tests — what is already covered and what remains.
+
+Then I'll give you a precise continuation plan that avoids repeating completed work.
+
+**Don't wait for the quota reset just yet.** We can assess whether the remaining work can be completed using another coding environment.
+
+## Prompt:
+28/12/2026, 19:52:23
+
+[Attachment: filesure-phase-3.3-in-progress.zip]
+
+## Response:
+28/12/2026, 19:52:24 · gpt-6
+
+> **Listing ZIP archive contents**
+>
+>
+> ****
+>
+> 
+>
+> **Inspected ZIP contents and audited CSV parser export logic**
+>
+> 
+>
+> Worked for 11s
+
+I've received and inspected `filesure-phase-3.3-in-progress.zip`\. Your existing Phase 3.1 and 3.2 work is intact, and the three new utility files are present.
+
+**Good news: the work is recoverable.** However, Phase 3.3 is still incomplete.
+
+## Phase 3.3 source audit
+
+(Useful foundation created) (Not ready for approval)
+
+### 1\. Files reviewed
+
+| File | Finding |
+|--------|--------|
+| `csvParser.ts` | Parser implemented; one important edge case |
+| `fileImport.ts` | TXT/CSV processing utilities implemented |
+| `csvExport.ts` | Export serialization and formula protection implemented |
+| `App.tsx` | No import/export integration |
+| `IdentifierInput.tsx` | No file-import controls |
+| `ResultsTable.tsx` | No export controls |
+
+### 2\. Issues identified
+
+**Issue 1 - Headerless CSV detection**
+
+The parser can incorrectly interpret the first row as a header when that row contains an invalid or unrecognized identifier.
+
+For example\:
+
+```csv
+INVALID-CIN-001,Student A
+ABA-0001,Student B
+```
+
+The first identifier could be silently excluded from extraction.
+
+We need a safer header-detection strategy and an explicit way to confirm whether the first row is a header.
+
+**Issue 2 - No tests for Phase 3.3**
+
+There are currently no dedicated tests for\:
+
+- CSV parsing.
+- TXT import.
+- CSV structure analysis.
+- CSV column extraction.
+- CSV export.
+- Formula injection protection.
+
+**Issue 3 - UI integration has not started**
+
+The new utility files are not connected to the application. Users cannot yet import or export through the interface.
+
+**Issue 4 - Export functionality needs testing**
+
+The serializer has a good foundation, including UTF-8 BOM and formula-injection protection. However, its output needs comprehensive tests, particularly for user-controlled values and diagnostic messages.
+
+## Current project status
+
+**Phase 3.1 - Domain engine** (Approved)
+
+**Phase 3.2 - Main UI** (Approved)
+
+**Phase 3.3 - Import/export** (In progress)
 
 ---
 
-## ChatGPT said
+Current Phase 3.3 work is preserved in your uploaded ZIP.
 
-the temporary dev server afterward.
----
-### 10. Incomplete Features or Known Issues
-- None within Phase 3.2 scope. CSV export, file import, and
-Phase 3.3 features were intentionally deferred per scope
-restrictions.
-Waiting for your review and approval before proceeding to
-**Phase 3.3**.
+## My recommendation
+
+Since Antigravity has reached its quota, don't wait without making progress.
+
+We can continue using the existing ZIP as the source and I can help implement the remaining Phase 3.3 work, prepare exact file replacements, and provide terminal commands to test everything on your Mac.
+
+**Would you like me to take over the remaining Phase 3.3 implementation here, while preserving your existing code?**
+
+## Prompt:
+28/12/2026, 19:54:09
+
+Let's continue Phase 3.3 implementation here. Guide me step by step using my existing project.
+
+## Response:
+28/12/2026, 19:54:10 · gpt-6
+
+> **Interacted with Files**
+>
+> 
+>
+> **Inspecting Archive Contents and Package Scripts**
+>
+>
+> **Inspected archive contents and package scripts**
+>
+> 
+>
+> Worked for 4s
+
+Great. We'll continue with the existing project, one step at a time. I'll handle the implementation decisions and give you exact commands or code changes. You won't need Antigravity for this.
+
+I've inspected your uploaded ZIP and confirmed that the three Phase 3.3 utility files already exist. We will preserve them and build on top of them.
+
+## Phase 3.3 - Step 1: Verify the current baseline
+
+Before changing anything, let's confirm that your existing Phase 3.1 and 3.2 application still builds correctly.
+
+**Open Terminal on your Mac and run\:**
+
+```bash
+cd /Users/pratikskanoj/filesure-cin-checker
+
+npm test
+npm run typecheck
+npm run build
+```
+
+Do not edit or delete any files yet.
+
+### What we're checking
+
+- Existing domain tests still pass.
+- TypeScript recognizes the new utility files.
+- The current application builds successfully.
+- We have a clean baseline before adding Phase 3.3 functionality.
+
+### What happens next
+
+Our implementation order will be\:
+
+1. CSV/TXT utility correctness and automated tests.
+2. File import interface and CSV column selection.
+3. CSV export integration.
+4. Formula-injection and edge-case testing.
+5. Final responsive UI and complete verification.
+
+One important correction is already identified: **headerless CSV files must not silently lose their first identifier row.** We'll address this explicitly.
+
+**Run the three commands and paste the complete Terminal output here.** I'll review it and give you Step 2.
+
+## Prompt:
+28/12/2026, 19:55:34
+
+pratikskanoj@pratiks-MacBook-Air filesure-cin-checker % cd /Users/pratikskanoj/filesure-cin-checker
+
+npm test
+npm run typecheck
+npm run build
+
+> filesure-cin-checker@0.1.0 test
+> vitest run
+
+RUN  v3.2.7 /Users/pratikskanoj/filesure-cin-checker
+
+ ✓ tests/domain/parsers.test.ts (4 tests) 5ms
+ ✓ tests/normalizers/inputNormalizer.test.ts (6 tests) 8ms
+ ✓ tests/domain/validationEngine.test.ts (12 tests) 20ms
+ ✓ tests/utils/resultFilters.test.ts (4 tests) 5ms
+ ✓ tests/domain/performance.test.ts (1 test) 41ms
+
+ Test Files  5 passed (5)
+      Tests  27 passed (27)
+   Start at  19:54:58
+   Duration  714ms (transform 470ms, setup 0ms, collect 1.07s, tests 79ms, environment 2ms, prepare 946ms)
+
+> filesure-cin-checker@0.1.0 typecheck
+> tsc -b --pretty false
+
+> filesure-cin-checker@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+✓ 1653 modules transformed.
+dist/index.html                   0.48 kB │ gzip:  0.34 kB
+dist/assets/index-CYxXIa2j.css   26.88 kB │ gzip:  5.65 kB
+dist/assets/index-DlojBcR2.js   294.90 kB │ gzip: 86.15 kB
+✓ built in 1.41s
+pratikskanoj@pratiks-MacBook-Air filesure-cin-checker %
+
+## Response:
+28/12/2026, 19:55:37 · gpt-6
+
+(Step 1 passed)
+
+Your existing project is in a clean state\:
+
+- **27/27 tests passed** across 5 test files.
+- **TypeScript typecheck passed.**
+- **Production build passed** with Vite.
+- No baseline errors to fix before continuing Phase 3.3.
+
+Next, we’ll verify the three import/export utilities already created before connecting them to the UI.
+
+## Step 2 - Inspect the existing Phase 3.3 utilities
+
+Before changing anything, let's confirm that the three files in your actual Mac project match the backup and identify any issues.
+
+Run this exact command\:
+
+```bash
+cd /Users/pratikskanoj/filesure-cin-checker
+
+echo "\n===== GIT STATUS ====="
+git status --short
+
+echo "\n===== CSV PARSER ====="
+sed -n '1,260p' src/utils/csvParser.ts
+
+echo "\n===== FILE IMPORT ====="
+sed -n '1,220p' src/utils/fileImport.ts
+
+echo "\n===== CSV EXPORT ====="
+sed -n '1,280p' src/utils/csvExport.ts
+```
+
+**Don't edit any files yet.** Paste the complete output here.
+
+I'll review the actual implementations, check the CSV header-detection and formula-injection edge cases, and then give you only the next required change.
+
+## Prompt:
+28/12/2026, 19:56:01
+
+pratikskanoj@pratiks-MacBook-Air filesure-cin-checker % cd /Users/pratikskanoj/filesure-cin-checker
+
+echo "\n===== GIT STATUS ====="
+git status --short
+
+echo "\n===== CSV PARSER ====="
+sed -n '1,260p' src/utils/csvParser.ts
+
+echo "\n===== FILE IMPORT ====="
+sed -n '1,220p' src/utils/fileImport.ts
+
+echo "\n===== CSV EXPORT ====="
+sed -n '1,280p' src/utils/csvExport.ts
+
+===== GIT STATUS =====
+fatal: not a git repository (or any of the parent directories): .git
+
+===== CSV PARSER =====
+/**
+ * Pure RFC-4180-compatible CSV parser and identifier-column analyzer.
+ * Runs completely locally in memory; treats all file content as untrusted text.
+ */
+
+export interface CsvColumnDescriptor {
+  readonly index: number;
+  readonly headerName: string | null;
+  readonly sampleValue: string;
+  readonly isRecognizedHeader: boolean;
+}
+
+export interface CsvStructureAnalysis {
+  readonly hasHeader: boolean;
+  readonly columns: readonly CsvColumnDescriptor[];
+  readonly suggestedColumnIndex: number | null;
+  readonly dataRowCount: number;
+}
+
+export type CsvParseResult =
+  | {
+      readonly ok: true;
+      readonly rows: readonly (readonly string[])[];
+    }
+  | {
+      readonly ok: false;
+      readonly error: string;
+    };
+
+const RECOGNIZED_HEADER_NAMES: ReadonlySet<string> = new Set([
+  'cin',
+  'llpin',
+  'cin/llpin',
+  'cin / llpin',
+  'cin or llpin',
+  'cin_llpin',
+  'cin-llpin',
+  'corporate identification number',
+  'corporate identity number',
+  'llp identification number',
+  'limited liability partnership identification number',
+  'identifier',
+  'identifiers',
+]);
+
+function normalizeHeaderKey(header: string): string {
+  return header.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function isRecognizableIdentifierHeader(header: string): boolean {
+  return RECOGNIZED_HEADER_NAMES.has(normalizeHeaderKey(header));
+}
+
+/**
+ * Parses CSV text supporting CRLF/LF, quoted fields, embedded commas/newlines,
+ * and escaped double-quotes (""). Rejects malformed quoting cleanly.
+ */
+export function parseCsv(rawText: string): CsvParseResult {
+  const text = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText;
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      error: 'The CSV file is empty or contains only whitespace.',
+    };
+  }
+
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentField = '';
+  let inQuotes = false;
+  let justClosedQuote = false;
+  let fieldStarted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === undefined) continue;
+
+    if (inQuotes) {
+      if (ch === '"') {
+        const next = text[i + 1];
+        if (next === '"') {
+          currentField += '"';
+          i++;
+        } else {
+          inQuotes = false;
+          justClosedQuote = true;
+        }
+      } else {
+        currentField += ch;
+      }
+      continue;
+    }
+
+    if (justClosedQuote) {
+      if (ch === ',') {
+        currentRow.push(currentField);
+        currentField = '';
+        justClosedQuote = false;
+        fieldStarted = false;
+        continue;
+      }
+      if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && text[i + 1] === '\n') {
+          i++;
+        }
+        currentRow.push(currentField);
+        rows.push(currentRow);
+        currentRow = [];
+        currentField = '';
+        justClosedQuote = false;
+        fieldStarted = false;
+        continue;
+      }
+      if (ch === ' ' || ch === '\t') {
+        // Tolerate trailing spaces after closing quote before comma/newline
+        continue;
+      }
+      return {
+        ok: false,
+        error: `Malformed CSV quoting near character ${i + 1}: unexpected character "${ch}" after closing quote.`,
+      };
+    }
+
+    if (ch === '"') {
+      if (fieldStarted && currentField.trim().length > 0) {
+        return {
+          ok: false,
+          error: `Malformed CSV quoting near character ${i + 1}: unexpected quote inside unquoted field.`,
+        };
+      }
+      currentField = '';
+      inQuotes = true;
+      fieldStarted = true;
+      continue;
+    }
+
+    if (ch === ',') {
+      currentRow.push(currentField);
+      currentField = '';
+      fieldStarted = false;
+      continue;
+    }
+
+    if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') {
+        i++;
+      }
+      currentRow.push(currentField);
+      rows.push(currentRow);
+      currentRow = [];
+      currentField = '';
+      fieldStarted = false;
+      continue;
+    }
+
+    currentField += ch;
+    fieldStarted = true;
+  }
+
+  if (inQuotes) {
+    return {
+      ok: false,
+      error: 'Malformed CSV: unclosed quotation mark reached before end of file.',
+    };
+  }
+
+  if (fieldStarted || currentRow.length > 0 || justClosedQuote) {
+    currentRow.push(currentField);
+    rows.push(currentRow);
+  }
+
+  // Filter out completely empty rows (e.g., blank separator lines)
+  const nonEmptyRows = rows.filter((row) =>
+    row.some((cell) => cell.trim().length > 0),
+  );
+
+  if (nonEmptyRows.length === 0) {
+    return {
+      ok: false,
+      error: 'No usable rows were found in the CSV file.',
+    };
+  }
+
+  return {
+    ok: true,
+    rows: nonEmptyRows,
+  };
+}
+
+const LIKELY_DATA_CELL_REGEX = /^(?:[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}|[A-Z]{3}-?[0-9]{4})$/i;
+
+/**
+ * Inspects parsed CSV rows to infer whether row 0 is a header row and whether
+ * a recognizable CIN/LLPIN identifier column name exists.
+ */
+export function analyzeCsvStructure(
+  rows: readonly (readonly string[])[],
+  explicitHasHeader?: boolean,
+): CsvStructureAnalysis {
+  const firstRow = rows[0] ?? [];
+  let maxColumns = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r && r.length > maxColumns) {
+      maxColumns = r.length;
+    }
+  }
+
+  const recognizedIndex = firstRow.findIndex((cell) =>
+    isRecognizableIdentifierHeader(cell),
+  );
+
+  let hasHeader: boolean;
+  if (explicitHasHeader !== undefined) {
+    hasHeader = explicitHasHeader;
+  } else if (recognizedIndex !== -1) {
+    hasHeader = true;
+  } else if (rows.length > 1) {
+    const firstRowLooksLikeData = firstRow.some((cell) =>
+      LIKELY_DATA_CELL_REGEX.test(cell.trim()),
+    );
+    hasHeader = !firstRowLooksLikeData;
+  } else {
+    hasHeader = false;
+  }
+
+  const dataStartIndex = hasHeader ? 1 : 0;
+  const dataRowCount = Math.max(0, rows.length - dataStartIndex);
+  const columns: CsvColumnDescriptor[] = [];
+
+  for (let colIdx = 0; colIdx < maxColumns; colIdx++) {
+    const headerRaw = hasHeader ? (firstRow[colIdx] ?? '').trim() : '';
+    const headerName = hasHeader && headerRaw.length > 0 ? headerRaw : null;
+    const isRecognizedHeader =
+      headerName !== null && isRecognizableIdentifierHeader(headerName);
+
+    let sampleValue = '';
+    for (let rIdx = dataStartIndex; rIdx < rows.length; rIdx++) {
+      const candidate = (rows[rIdx]?.[colIdx] ?? '').trim();
+      if (candidate.length > 0) {
+        sampleValue = candidate;
+        break;
+      }
+    }
+
+    columns.push({
+      index: colIdx,
+      headerName,
+      sampleValue,
+      isRecognizedHeader,
+    });
+  }
+
+  let suggestedColumnIndex: number | null = null;
+  if (hasHeader) {
+    const match = columns.find((col) => col.isRecognizedHeader);
+    suggestedColumnIndex = match ? match.index : null;
+  }
+
+===== FILE IMPORT =====
+import {
+  analyzeCsvStructure,
+  type CsvStructureAnalysis,
+  parseCsv,
+} from './csvParser';
+
+export type SupportedImportFormat = 'txt' | 'csv';
+
+export type TxtImportResult =
+  | {
+      readonly ok: true;
+      readonly fileName: string;
+      readonly content: string;
+      readonly isWhitespaceOnly: boolean;
+      readonly lineCount: number;
+    }
+  | {
+      readonly ok: false;
+      readonly error: string;
+    };
+
+export type CsvFileReadResult =
+  | {
+      readonly ok: true;
+      readonly fileName: string;
+      readonly rows: readonly (readonly string[])[];
+      readonly analysis: CsvStructureAnalysis;
+    }
+  | {
+      readonly ok: false;
+      readonly error: string;
+    };
+
+/**
+ * Validates that the selected filename matches the expected extension.
+ */
+export function validateFileExtension(
+  fileName: string,
+  expected: SupportedImportFormat,
+): boolean {
+  const lower = fileName.trim().toLowerCase();
+  return lower.endsWith(`.${expected}`);
+}
+
+/**
+ * Processes raw text read from a .txt file while preserving exact imported text.
+ */
+export function processTxtContent(
+  content: string,
+  fileName: string,
+): TxtImportResult {
+  if (!validateFileExtension(fileName, 'txt')) {
+    return {
+      ok: false,
+      error: `Unsupported file type for "${fileName}". Please select a .txt file.`,
+    };
+  }
+
+  if (content.length === 0) {
+    return {
+      ok: false,
+      error: `"${fileName}" is empty (0 bytes).`,
+    };
+  }
+
+  const isWhitespaceOnly = content.trim().length === 0;
+  const lineCount = content.split(/\r?\n/).length;
+
+  return {
+    ok: true,
+    fileName,
+    content,
+    isWhitespaceOnly,
+    lineCount,
+  };
+}
+
+/**
+ * Processes raw text read from a .csv file locally into rows and structure metadata.
+ */
+export function processCsvContent(
+  content: string,
+  fileName: string,
+): CsvFileReadResult {
+  if (!validateFileExtension(fileName, 'csv')) {
+    return {
+      ok: false,
+      error: `Unsupported file type for "${fileName}". Please select a .csv file.`,
+    };
+  }
+
+  const parsed = parseCsv(content);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: `Could not read "${fileName}": ${parsed.error}`,
+    };
+  }
+
+  const analysis = analyzeCsvStructure(parsed.rows);
+  return {
+    ok: true,
+    fileName,
+    rows: parsed.rows,
+    analysis,
+  };
+}
+
+/**
+ * Reads a browser File object locally using File.text() with clear error handling.
+ */
+export async function readLocalTextFile(file: File): Promise<
+  | { readonly ok: true; readonly content: string }
+  | { readonly ok: false; readonly error: string }
+> {
+  try {
+    const content = await file.text();
+    return { ok: true, content };
+  } catch {
+    return {
+      ok: false,
+      error: `Failed to read "${file.name}". Please ensure the file is readable and try again.`,
+    };
+  }
+}
+
+===== CSV EXPORT =====
+import type { ValidationResult, ValidationStatus } from '../domain';
+import { countDiagnosticsBySeverity } from './resultFilters';
+
+export const CSV_EXPORT_HEADERS = [
+  'Original Input',
+  'Normalized Input',
+  'Line Number',
+  'Identifier Type',
+  'Validation Status',
+  'Duplicate',
+  'Duplicate Occurrence',
+  'Duplicate Count',
+  'Listing Status',
+  'State Code',
+  'State Name',
+  'Incorporation Year',
+  'Company Classification',
+  'Company Classification Label',
+  'Industry Code',
+  'Industry Division Code',
+  'Industry Division Description',
+  'Registration Number',
+  'Error Count',
+  'Warning Count',
+  'Info Count',
+  'Diagnostic Codes',
+  'Diagnostic Messages',
+] as const;
+
+const FORMULA_INJECTION_REGEX = /^[\t\r ]*[=+\-@]/;
+
+const STATUS_LABELS: Record<ValidationStatus, string> = {
+  VALID_FORMAT: 'Valid format',
+  CHECK: 'Needs checking',
+  INVALID: 'Invalid',
+};
+
+/**
+ * Protects exported user-controlled text cells against CSV formula injection in spreadsheet apps.
+ * Never mutates the underlying ValidationResult or displayed UI value.
+ */
+export function sanitizeCsvFormulaCell(value: string): string {
+  if (value.length === 0) return '';
+  return FORMULA_INJECTION_REGEX.test(value) ? `'${value}` : value;
+}
+
+/**
+ * Escapes a single CSV cell per RFC 4180 (quotes fields with commas, quotes, or newlines).
+ */
+export function escapeCsvCell(value: string): string {
+  if (
+    value.includes(',') ||
+    value.includes('"') ||
+    value.includes('\n') ||
+    value.includes('\r')
+  ) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+function serializeResultRow(result: ValidationResult): string {
+  const counts = countDiagnosticsBySeverity(result.diagnostics);
+  const diagnosticCodes = result.diagnostics.map((d) => d.code).join('; ');
+  const diagnosticMessages = result.diagnostics
+    .map((d) => `[${d.severity}] ${d.message}`)
+    .join(' | ');
+
+  const isCin = result.identifierType === 'CIN';
+  const listingStatus =
+    isCin && result.listingStatus !== null
+      ? `${result.listingStatusLabel ?? result.listingStatus} (${result.listingStatus})`
+      : '';
+
+  const cells: readonly string[] = [
+    sanitizeCsvFormulaCell(result.rawInput),
+    sanitizeCsvFormulaCell(result.normalizedInput),
+    String(result.lineNumber),
+    result.identifierType === 'UNKNOWN' ? 'Unknown' : result.identifierType,
+    STATUS_LABELS[result.status],
+    result.isDuplicate ? 'Yes' : 'No',
+    String(result.occurrenceIndex),
+    String(result.duplicateCount),
+    listingStatus,
+    isCin ? (result.stateCode ?? '') : '',
+    isCin ? (result.stateName ?? '') : '',
+    isCin && result.incorporationYear !== null ? String(result.incorporationYear) : '',
+    isCin ? (result.companyClassification ?? '') : '',
+    isCin ? (result.companyClassificationLabel ?? '') : '',
+    isCin ? (result.industryCode ?? '') : '',
+    isCin ? (result.industryDivisionCode ?? '') : '',
+    isCin ? (result.industryDivisionDescription ?? '') : '',
+    result.registrationNumber ?? '',
+    String(counts.errorCount),
+    String(counts.warningCount),
+    String(counts.infoCount),
+    diagnosticCodes,
+    sanitizeCsvFormulaCell(diagnosticMessages),
+  ];
+
+  return cells.map(escapeCsvCell).join(',');
+}
+
+export interface CsvBuildOptions {
+  /** Prepends UTF-8 BOM (\uFEFF) for Excel Unicode compatibility (default: true). */
+  readonly includeBom?: boolean;
+}
+
+/**
+ * Serializes validation results into a UTF-8 RFC 4180 CSV string with formula-injection protection.
+ */
+export function buildValidationCsv(
+  results: readonly ValidationResult[],
+  options?: CsvBuildOptions,
+): string {
+  const includeBom = options?.includeBom ?? true;
+  const headerLine = CSV_EXPORT_HEADERS.map(escapeCsvCell).join(',');
+  const lines = [headerLine, ...results.map(serializeResultRow)];
+  const body = lines.join('\r\n');
+  return includeBom ? `\uFEFF${body}` : body;
+}
+
+/**
+ * Triggers a local browser download for generated CSV content.
+ */
+export function downloadCsvContent(csvContent: string, filename: string): void {
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+pratikskanoj@pratiks-MacBook-Air filesure-cin-checker %
+
+## Response:
+28/12/2026, 19:56:05 · gpt-6
+
+The utility files are present, and I found one important issue to fix before UI integration.
+
+**CSV header detection can silently drop the first identifier row.** If a CSV has no recognized header and its first row contains a malformed or unfamiliar identifier, the current logic may assume that row is a header. That would mean the first input never reaches validation.
+
+We should correct this before building the import flow.
+
+A second observation: `git status` reports that this folder is not currently a Git repository. That does not block local implementation, but we'll need to initialize Git before the GitHub publishing stage.
+
+## Step 3 - Inspect the remaining CSV parser logic
+
+Run just this command\:
+
+```bash
+cd /Users/pratikskanoj/filesure-cin-checker
+
+sed -n '220,340p' src/utils/csvParser.ts
+```
+
+Paste the output here. Then I'll give you a focused fix for the header-detection issue, with a regression test to ensure malformed first-row identifiers are never silently discarded. We'll leave the other files untouched for now.
+
+## Prompt:
+28/12/2026, 19:56:26
+
+pratikskanoj@pratiks-MacBook-Air filesure-cin-checker % cd /Users/pratikskanoj/filesure-cin-checker
+
+sed -n '220,340p' src/utils/csvParser.ts
+    const firstRowLooksLikeData = firstRow.some((cell) =>
+      LIKELY_DATA_CELL_REGEX.test(cell.trim()),
+    );
+    hasHeader = !firstRowLooksLikeData;
+  } else {
+    hasHeader = false;
+  }
+
+  const dataStartIndex = hasHeader ? 1 : 0;
+  const dataRowCount = Math.max(0, rows.length - dataStartIndex);
+  const columns: CsvColumnDescriptor[] = [];
+
+  for (let colIdx = 0; colIdx < maxColumns; colIdx++) {
+    const headerRaw = hasHeader ? (firstRow[colIdx] ?? '').trim() : '';
+    const headerName = hasHeader && headerRaw.length > 0 ? headerRaw : null;
+    const isRecognizedHeader =
+      headerName !== null && isRecognizableIdentifierHeader(headerName);
+
+    let sampleValue = '';
+    for (let rIdx = dataStartIndex; rIdx < rows.length; rIdx++) {
+      const candidate = (rows[rIdx]?.[colIdx] ?? '').trim();
+      if (candidate.length > 0) {
+        sampleValue = candidate;
+        break;
+      }
+    }
+
+    columns.push({
+      index: colIdx,
+      headerName,
+      sampleValue,
+      isRecognizedHeader,
+    });
+  }
+
+  let suggestedColumnIndex: number | null = null;
+  if (hasHeader) {
+    const match = columns.find((col) => col.isRecognizedHeader);
+    suggestedColumnIndex = match ? match.index : null;
+  }
+
+  return {
+    hasHeader,
+    columns,
+    suggestedColumnIndex,
+    dataRowCount,
+  };
+}
+
+/**
+ * Extracts all values from the selected column as one value per line without discarding lines.
+ */
+export function extractCsvColumnAsLines(
+  rows: readonly (readonly string[])[],
+  columnIndex: number,
+  hasHeader: boolean,
+): string {
+  const startIndex = hasHeader ? 1 : 0;
+  const values: string[] = [];
+
+  for (let i = startIndex; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row) continue;
+    values.push(row[columnIndex] ?? '');
+  }
+
+  return values.join('\n');
+}
+pratikskanoj@pratiks-MacBook-Air filesure-cin-checker %
+
+## Response:
+28/12/2026, 19:56:31 · gpt-6
+
+Confirmed. The fix is straightforward: **only automatically identify a header when a recognized CIN/LLPIN column name is present.** Otherwise, preserve the first row as data. The user can explicitly choose header presence later in the import UI.
+
+## Step 4 - Fix CSV header detection and add regression tests
+
+Run this exact command. It removes the unsafe guessing logic and creates tests for the corrected behaviour.
+
+```bash
+cd /Users/pratikskanoj/filesure-cin-checker
+
+python3 - <<'PY'
+from pathlib import Path
+
+path = Path("src/utils/csvParser.ts")
+source = path.read_text()
+
+source = source.replace(
+    "const LIKELY_DATA_CELL_REGEX = /^(?:[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}|[A-Z]{3}-?[0-9]{4})$/i;\n\n",
+    ""
+)
+
+old = """  } else if (rows.length > 1) {
+    const firstRowLooksLikeData = firstRow.some((cell) =>
+      LIKELY_DATA_CELL_REGEX.test(cell.trim()),
+    );
+    hasHeader = !firstRowLooksLikeData;
+  } else {
+    hasHeader = false;
+  }
+"""
+
+new = """  } else {
+    // Never guess that an unrecognized first row is a header.
+    // Preserve it as data so malformed or unfamiliar identifiers are not lost.
+    // Callers may pass explicitHasHeader=true when the user confirms a header row.
+    hasHeader = false;
+  }
+"""
+
+if old not in source:
+    raise SystemExit("Expected header-detection block was not found. No changes made.")
+
+source = source.replace(old, new)
+path.write_text(source)
+print("Updated CSV header detection.")
+PY
+
+cat > tests/utils/csvParser.test.ts <<'EOF'
+import { describe, expect, it } from 'vitest';
+import {
+  analyzeCsvStructure,
+  extractCsvColumnAsLines,
+  parseCsv,
+} from '../../src/utils/csvParser';
+
+describe('CSV parser and structure analysis', () => {
+  it('parses comma-separated values', () => {
+    const result = parseCsv('CIN,Name\nL12345KA2020PTC123456,Example');
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows[0]).toEqual(['CIN', 'Name']);
+    expect(result.rows[1]).toEqual(['L12345KA2020PTC123456', 'Example']);
+  });
+
+  it('supports quoted commas and escaped quotes', () => {
+    const result = parseCsv('"CIN","Company, Name"\n"ABC","Example ""Company"""');
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.rows[1]).toEqual(['ABC', 'Example "Company"']);
+  });
+
+  it('rejects an unclosed quoted field', () => {
+    const result = parseCsv('"CIN","Name\nABC,Example');
+
+    expect(result.ok).toBe(false);
+  });
+
+  it('automatically recognizes a known CIN header', () => {
+    const result = parseCsv('CIN,Name\nABC,Example');
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const analysis = analyzeCsvStructure(result.rows);
+
+    expect(analysis.hasHeader).toBe(true);
+    expect(analysis.suggestedColumnIndex).toBe(0);
+    expect(analysis.dataRowCount).toBe(1);
+  });
+
+  it('preserves an unrecognized first row as data', () => {
+    const result = parseCsv(
+      'INVALID-CIN-001,Student A\nABC-1234,Student B',
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const analysis = analyzeCsvStructure(result.rows);
+
+    expect(analysis.hasHeader).toBe(false);
+    expect(analysis.dataRowCount).toBe(2);
+    expect(analysis.columns[0]?.sampleValue).toBe('INVALID-CIN-001');
+  });
+
+  it('allows an explicit header decision to override automatic detection', () => {
+    const rows = [
+      ['Company Registration', 'Name'],
+      ['INVALID-CIN-001', 'Student A'],
+    ];
+
+    const analysis = analyzeCsvStructure(rows, true);
+
+    expect(analysis.hasHeader).toBe(true);
+    expect(analysis.dataRowCount).toBe(1);
+  });
+
+  it('extracts every data row from the selected column', () => {
+    const rows = [
+      ['CIN', 'Name'],
+      ['ABC-1234', 'First'],
+      ['INVALID-CIN-001', 'Second'],
+    ];
+
+    expect(extractCsvColumnAsLines(rows, 0, true)).toBe(
+      'ABC-1234\nINVALID-CIN-001',
+    );
+  });
+});
+EOF
+
+npm test
+npm run typecheck
+npm run build
+```
+
+**What I need from you\:** paste the complete output.
+
+If all checks pass, we'll move to the next step: designing the import interaction so users can select the correct CSV column and explicitly confirm whether the first row contains headers.
+
+
 
 ---
+Powered by [ChatGPT Exporter](https://www.chatgptexporter.com)

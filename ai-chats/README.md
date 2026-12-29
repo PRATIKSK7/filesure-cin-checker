@@ -1,9 +1,9 @@
 # AI Collaboration Evidence & Conversation Index
 
-This directory contains the **curated Markdown conversation records** (`CIN-Checker-Project-Plan-1.md` through `CIN-Checker-Project-Plan-7.md`) from the AI-assisted development sessions behind **FileSure — Indian CIN & LLPIN Checker**.
+This directory contains the **complete original ChatGPT browser-extension Markdown exports** (`CIN-Checker-Project-Plan-1.md` through `CIN-Checker-Project-Plan-7.md`) from the AI-assisted development sessions behind **FileSure — Indian CIN & LLPIN Checker**.
 
 > [!NOTE]
-> **Transcript Nature & Provenance:** These seven Markdown files are curated conversation records prepared from user-provided PDF print captures (they are not raw browser-extension exports). `CIN-Checker-Project-Plan-5.md` notes that the source capture for that session was unavailable. Alongside these records, [docs/AI_COLLABORATION.md](../docs/AI_COLLABORATION.md) and [docs/AI_PROMPTING_GUIDELINES.md](../docs/AI_PROMPTING_GUIDELINES.md) provide the engineering reflection and reusable prompt templates.
+> **Transcript Nature & Provenance:** All seven files are unedited Markdown exports generated directly from the original ChatGPT conversations using a chat-export browser extension, preserving every original user prompt and assistant response verbatim. Alongside these transcripts, [docs/AI_COLLABORATION.md](../docs/AI_COLLABORATION.md) and [docs/AI_PROMPTING_GUIDELINES.md](../docs/AI_PROMPTING_GUIDELINES.md) provide the engineering reflection and reusable prompt templates.
 
 ---
 
@@ -41,13 +41,13 @@ Developer Goal & Constraints
 
 | File | Focus | Source & Status |
 | :--- | :--- | :--- |
-| [CIN-Checker-Project-Plan-1.md](CIN-Checker-Project-Plan-1.md) | Project Brief, Research and Validation Planning | Curated conversation record (user-provided PDF print capture) |
-| [CIN-Checker-Project-Plan-2.md](CIN-Checker-Project-Plan-2.md) | Validation Specification and Policy Decisions | Curated conversation record (user-provided PDF print capture) |
-| [CIN-Checker-Project-Plan-3.md](CIN-Checker-Project-Plan-3.md) | Phase 3.3 — File Import and CSV Export | Curated conversation record (user-provided PDF print capture) |
-| [CIN-Checker-Project-Plan-4.md](CIN-Checker-Project-Plan-4.md) | Phase 3.4 — UI/UX, Quality and Project Documentation | Curated conversation record (user-provided PDF print capture) |
-| [CIN-Checker-Project-Plan-5.md](CIN-Checker-Project-Plan-5.md) | Source Capture Unavailable | Placeholder record (source capture unavailable) |
-| [CIN-Checker-Project-Plan-6.md](CIN-Checker-Project-Plan-6.md) | Functional Testing, Diagnostics and Validation Fixes | Curated conversation record (user-provided PDF print capture) |
-| [CIN-Checker-Project-Plan-7.md](CIN-Checker-Project-Plan-7.md) | Premium Dashboard Design and Final Quality Improvements | Curated conversation record (user-provided PDF print capture) |
+| [CIN-Checker-Project-Plan-1.md](CIN-Checker-Project-Plan-1.md) | Project Brief, Research and Validation Planning | Complete ChatGPT browser-extension `.md` export (`1,755` lines) |
+| [CIN-Checker-Project-Plan-2.md](CIN-Checker-Project-Plan-2.md) | Validation Specification and Policy Decisions | Complete ChatGPT browser-extension `.md` export (`1,690` lines) |
+| [CIN-Checker-Project-Plan-3.md](CIN-Checker-Project-Plan-3.md) | Phase 3.3 — File Import and CSV Export | Complete ChatGPT browser-extension `.md` export (`1,371` lines) |
+| [CIN-Checker-Project-Plan-4.md](CIN-Checker-Project-Plan-4.md) | Phase 3.4 — UI/UX, Quality and Project Documentation | Complete ChatGPT browser-extension `.md` export (`702` lines) |
+| [CIN-Checker-Project-Plan-5.md](CIN-Checker-Project-Plan-5.md) | Phase 5 — Final Technical Audit, GitHub Readiness & UI Redesign | Complete ChatGPT browser-extension `.md` export (`2,236` lines) |
+| [CIN-Checker-Project-Plan-6.md](CIN-Checker-Project-Plan-6.md) | Functional Testing, Diagnostics and Validation Fixes | Complete ChatGPT browser-extension `.md` export (`1,019` lines) |
+| [CIN-Checker-Project-Plan-7.md](CIN-Checker-Project-Plan-7.md) | Premium Dashboard Design and Final Quality Improvements | Complete ChatGPT browser-extension `.md` export (`712` lines) |
 
 ---
 
@@ -86,5 +86,5 @@ Every generated module and UI change was verified through:
 
 ## 7. Distinction: Original Transcripts vs. Explanatory Documentation
 
-- **Curated Conversation Records (`CIN-Checker-Project-Plan-1.md` – `CIN-Checker-Project-Plan-7.md`):** Curated records of prompts and responses prepared from user-provided PDF print captures (with `CIN-Checker-Project-Plan-5.md` noting source capture unavailable).
+- **Original Browser-Extension Transcripts (`CIN-Checker-Project-Plan-1.md` – `CIN-Checker-Project-Plan-7.md`):** Complete, unedited exports of the original ChatGPT user prompts and assistant responses.
 - **Explanatory Documentation (`ai-chats/README.md`, `docs/AI_COLLABORATION.md`, `docs/AI_PROMPTING_GUIDELINES.md`):** Structured engineering summaries and reusable templates authored to help reviewers navigate the project's development methodology.
