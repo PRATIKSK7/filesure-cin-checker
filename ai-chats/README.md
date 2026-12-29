@@ -1,9 +1,9 @@
 # AI Collaboration Evidence & Conversation Index
 
-This directory is the designated repository location for **genuine, unedited Markdown exports** of the AI-assisted development conversations behind **FileSure — Indian CIN & LLPIN Checker**.
+This directory contains the **curated Markdown conversation records** (`CIN-Checker-Project-Plan-1.md` through `CIN-Checker-Project-Plan-7.md`) from the AI-assisted development sessions behind **FileSure — Indian CIN & LLPIN Checker**.
 
-> [!IMPORTANT]
-> **Transcript Status:** The explanatory index (`ai-chats/README.md`), engineering reflection ([docs/AI_COLLABORATION.md](../docs/AI_COLLABORATION.md)), and reusable prompt templates ([docs/AI_PROMPTING_GUIDELINES.md](../docs/AI_PROMPTING_GUIDELINES.md)) are in place. Original conversation transcript exports (`01-*.md` – `07-*.md`) have **not yet been added** to this directory and must be exported verbatim by the project author—no transcripts have been fabricated or synthesized.
+> [!NOTE]
+> **Transcript Nature & Provenance:** These seven Markdown files are curated conversation records prepared from user-provided PDF print captures (they are not raw browser-extension exports). `CIN-Checker-Project-Plan-5.md` notes that the source capture for that session was unavailable. Alongside these records, [docs/AI_COLLABORATION.md](../docs/AI_COLLABORATION.md) and [docs/AI_PROMPTING_GUIDELINES.md](../docs/AI_PROMPTING_GUIDELINES.md) provide the engineering reflection and reusable prompt templates.
 
 ---
 
@@ -39,15 +39,15 @@ Developer Goal & Constraints
 
 ## 3. Conversation Index
 
-| Expected File | Phase / Scope | Status |
+| File | Focus | Source & Status |
 | :--- | :--- | :--- |
-| `01-requirements-and-validation-specification.md` | Initial project brief, CIN/LLPIN research, Phase 2.1 & 2.2 specification audits | Pending Export (Supply Original Transcript) |
-| `02-architecture-and-domain-design.md` | Layered architecture, data model, classification precedence | Pending Export (Supply Original Transcript) |
-| `03-validation-engine-implementation.md` | Phase 3.1 domain engine, reference tables, `DD`/`DN` & lowercase audit fixes | Pending Export (Supply Original Transcript) |
-| `04-csv-import-and-export.md` | Phase 3.3 TXT/CSV import, explicit header selection, 23-column formula-safe export | Pending Export (Supply Original Transcript) |
-| `05-dashboard-and-ui-refinement.md` | Phase 3.2/3.4 UI, dark dashboard redesign, pagination & first-time UX | Pending Export (Supply Original Transcript) |
-| `06-testing-and-quality-audit.md` | Phase 5 technical audit, Vitest suite (50 tests / 8 files), browser viewport checks | Pending Export (Supply Original Transcript) |
-| `07-github-and-production-deployment.md` | Banner/screenshots, README polish, GitHub push & Vercel deployment | Pending Export (Supply Original Transcript) |
+| [CIN-Checker-Project-Plan-1.md](CIN-Checker-Project-Plan-1.md) | Project Brief, Research and Validation Planning | Curated conversation record (user-provided PDF print capture) |
+| [CIN-Checker-Project-Plan-2.md](CIN-Checker-Project-Plan-2.md) | Validation Specification and Policy Decisions | Curated conversation record (user-provided PDF print capture) |
+| [CIN-Checker-Project-Plan-3.md](CIN-Checker-Project-Plan-3.md) | Phase 3.3 — File Import and CSV Export | Curated conversation record (user-provided PDF print capture) |
+| [CIN-Checker-Project-Plan-4.md](CIN-Checker-Project-Plan-4.md) | Phase 3.4 — UI/UX, Quality and Project Documentation | Curated conversation record (user-provided PDF print capture) |
+| [CIN-Checker-Project-Plan-5.md](CIN-Checker-Project-Plan-5.md) | Source Capture Unavailable | Placeholder record (source capture unavailable) |
+| [CIN-Checker-Project-Plan-6.md](CIN-Checker-Project-Plan-6.md) | Functional Testing, Diagnostics and Validation Fixes | Curated conversation record (user-provided PDF print capture) |
+| [CIN-Checker-Project-Plan-7.md](CIN-Checker-Project-Plan-7.md) | Premium Dashboard Design and Final Quality Improvements | Curated conversation record (user-provided PDF print capture) |
 
 ---
 
@@ -86,5 +86,5 @@ Every generated module and UI change was verified through:
 
 ## 7. Distinction: Original Transcripts vs. Explanatory Documentation
 
-- **Original Transcripts (`01-*.md` – `07-*.md`, when exported):** Verbatim, unedited records of prompts and responses from the AI sessions. Must preserve original wording, spelling, and sequence, with only secrets/local paths redacted.
+- **Curated Conversation Records (`CIN-Checker-Project-Plan-1.md` – `CIN-Checker-Project-Plan-7.md`):** Curated records of prompts and responses prepared from user-provided PDF print captures (with `CIN-Checker-Project-Plan-5.md` noting source capture unavailable).
 - **Explanatory Documentation (`ai-chats/README.md`, `docs/AI_COLLABORATION.md`, `docs/AI_PROMPTING_GUIDELINES.md`):** Structured engineering summaries and reusable templates authored to help reviewers navigate the project's development methodology.
