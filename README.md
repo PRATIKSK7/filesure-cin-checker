@@ -14,6 +14,12 @@
   </p>
 
   <p>
+    <a href="https://filesure-cin-checker-zeta.vercel.app">
+      <img src="https://img.shields.io/badge/Live_Demo-Launch_FileSure-2563EB?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo on Vercel" />
+    </a>
+  </p>
+
+  <p>
     <img src="https://img.shields.io/badge/React-19.1-61DAFB?style=flat-square&logo=react&logoColor=0B1220" alt="React 19" />
     <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8" />
     <img src="https://img.shields.io/badge/Vite-7.3-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
@@ -23,6 +29,7 @@
   </p>
 
   <p>
+    <a href="https://filesure-cin-checker-zeta.vercel.app"><strong>Live Demo</strong></a> •
     <a href="#key-capabilities">Capabilities</a> •
     <a href="#visual-walkthrough">Screenshots</a> •
     <a href="#validation-architecture">Architecture</a> •

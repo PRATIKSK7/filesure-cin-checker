@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 coverage/
+.vercel/
 
 # Environment & secrets
 .env
@@ -31,3 +32,5 @@ Thumbs.db
 
 # Local review/backup archives
 *.zip
+.vercel
+.env*
